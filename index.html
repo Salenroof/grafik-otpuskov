@@ -20,7 +20,7 @@
   
   .app { max-width: 1100px; margin: 0 auto; padding: 24px 16px; display: grid; gap: 24px; width: 100%; }
   h1 { margin: 0 0 8px; font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
-  h2 { margin: 0 0 16px; font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+  h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
   .sub { color: var(--muted); font-size: 15px; margin: 0; line-height: 1.4; }
   
   .card { 
@@ -77,6 +77,18 @@
   table.gantt td.vac-start { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
   table.gantt td.vac-end { border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
   
+  /* АККОРДЕОН (Скрываемые карточки) */
+  .accordion-header { 
+    display: flex; justify-content: space-between; align-items: center; 
+    cursor: pointer; user-select: none; padding-bottom: 16px; 
+  }
+  .accordion-header:hover h2 { color: var(--primary); }
+  .arrow-icon { 
+    font-size: 12px; color: var(--muted); transition: transform 0.3s ease; 
+  }
+  .accordion-header.collapsed .arrow-icon { transform: rotate(-90deg); }
+  .employees-grid.collapsed { display: none; }
+
   /* КАРТОЧКИ СОТРУДНИКОВ */
   .employees-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
   .emp-card { background: var(--surface); border-radius: 16px; padding: 20px; border: 1px solid var(--border); position: relative; }
@@ -152,7 +164,7 @@
   </div>
 
   <section class="card">
-    <h2>Новая заявка</h2>
+    <h2 style="margin-bottom: 16px;">Новая заявка</h2>
     <form id="form">
       <label>ФИО <input type="text" id="name" placeholder="Иванов Иван" required autocomplete="off"></label>
       <label>Начало <input type="date" id="start" required></label>
@@ -162,26 +174,32 @@
     <div class="warning" id="warning"></div>
   </section>
 
-  <section class="card">
-    <h2>Сотрудники и остатки</h2>
-    <div class="employees-grid" id="employees-grid">
-      <div class="loading">Загрузка данных…</div>
-    </div>
-  </section>
-
+  <!-- ГРАФИК ПЕРЕНЕСЕН НАВЕРХ -->
   <section class="card">
     <div class="toolbar">
       <button id="prev" type="button">←</button>
       <span id="monthLabel"></span>
       <button id="next" type="button">→</button>
+      <div class="spacer"></div>
       <button id="refresh" type="button">Обновить</button>
       <button id="export" type="button">Экспорт CSV</button>
     </div>
     <div class="table-wrap gantt-wrap"><div id="gantt"><div class="loading">Загрузка…</div></div></div>
   </section>
 
+  <!-- КАРТОЧКИ СТАЛИ СКРЫВАЕМЫМИ -->
   <section class="card">
-    <h2>Все заявки</h2>
+    <div class="accordion-header" id="emp-toggle">
+      <h2>Сотрудники и остатки</h2>
+      <span class="arrow-icon">▼</span>
+    </div>
+    <div class="employees-grid collapsed" id="employees-grid">
+      <div class="loading">Загрузка данных…</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 style="margin-bottom: 16px;">Все заявки</h2>
     <div class="table-wrap" id="list-wrap">
       <div id="list"><div class="loading">Загрузка…</div></div>
     </div>
@@ -194,8 +212,8 @@
   const SUPABASE_URL = 'https://ekdaqltfnpkrsyyfycbe.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_KipJ7dcXSF0zOpBf8u3ySA_3pOD-8YY';
   
-  const ACCRUAL_PER_DAY = 28 / 365; // ~0.0767 дней за каждый день
-  const ACCRUAL_START_DATE = new Date('2027-01-01T00:00:00'); // Начисления начинаются с этой даты
+  const ACCRUAL_PER_DAY = 28 / 365; 
+  const ACCRUAL_START_DATE = new Date('2027-01-01T00:00:00'); 
 
   const HOLIDAYS = [
     '01-01', '01-02', '01-03', '01-04', '01-05', '01-06', '01-07', '01-08',
@@ -208,6 +226,14 @@
   let employees = [];
   let viewYear, viewMonth;
   let isLoading = false;
+
+  // Обработчик аккордеона (свернуть/развернуть сотрудников)
+  document.getElementById('emp-toggle').addEventListener('click', function() {
+    const grid = document.getElementById('employees-grid');
+    const header = this;
+    grid.classList.toggle('collapsed');
+    header.classList.toggle('collapsed');
+  });
 
   async function loadData() {
     const [vacRes, empRes] = await Promise.all([
@@ -241,11 +267,9 @@
   async function deleteEmployee(id, name) {
     if (!confirm(`Удалить карточку сотрудника "${name}"?\nВсе его заявки на отпуск также будут удалены.`)) return;
     
-    // Сначала удаляем все заявки этого сотрудника
     const { error: vacError } = await supabase.from('vacations').delete().eq('name', name);
     if (vacError) throw vacError;
     
-    // Затем удаляем самого сотрудника
     const { error: empError } = await supabase.from('employees').delete().eq('id', id);
     if (empError) throw empError;
     
@@ -263,7 +287,6 @@
   }
   function fmtRu(iso) { const [y,m,d] = iso.split('-'); return `${d}.${m}.${y}`; }
   
-  // Форматирование чисел (0.0767 -> 0,08)
   function formatNum(num) {
     return Number(num).toFixed(2).replace('.', ',');
   }
@@ -393,17 +416,14 @@
 
     let html = '';
     for (const emp of employees) {
-      // Считаем дни начисления ТОЛЬКО с 1 января 2027
       const now = new Date();
       let diffDays = 0;
-      
       if (now > ACCRUAL_START_DATE) {
         const diffTime = Math.abs(now - ACCRUAL_START_DATE);
         diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24)); 
       }
       
       const accrued = diffDays * ACCRUAL_PER_DAY;
-      
       const empVacations = vacations.filter(v => v.name === emp.name);
       const used = empVacations.reduce((sum, v) => sum + calcVacationDays(v.start, v.end), 0);
       
@@ -451,7 +471,6 @@
     }
     grid.innerHTML = html;
 
-    // Обработчик изменения начального баланса
     grid.querySelectorAll('.bal-input').forEach(input => {
       input.addEventListener('change', async (e) => {
         const id = e.target.dataset.balId;
@@ -467,7 +486,6 @@
       });
     });
 
-    // Обработчик удаления сотрудника
     grid.querySelectorAll('[data-del-emp]').forEach(btn => {
       btn.addEventListener('click', async (e) => {
         const id = e.target.dataset.delEmp;
