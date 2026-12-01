@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>График отпусков</title>
+<style>
+  :root { --bg: #f5f7fb; --card: #fff; --primary: #4f6ef7; --primary-dark: #3d58d8;
+    --danger: #e5484d; --text: #1f2430; --muted: #6b7280; --border: #e5e7eb; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg); color: var(--text); padding: 24px 16px; }
+  .app { max-width: 1100px; margin: 0 auto; display: grid; gap: 16px; }
+  h1 { margin: 0 0 4px; font-size: 24px; }
+  h2 { margin: 0 0 12px; font-size: 17px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+  label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); font-weight: 500; }
+  input, button { font: inherit; }
+  input[type="text"], input[type="date"] { padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
+    background: #fff; color: var(--text); min-width: 170px; }
+  input:focus { outline: 2px solid var(--primary); outline-offset: -1px; border-color: transparent; }
+  button { padding: 9px 16px; border-radius: 8px; border: 1px solid var(--border);
+    background: #fff; color: var(--text); cursor: pointer; font-weight: 500; }
+  button:hover { background: #f3f4f6; }
+  button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  button.primary:hover { background: var(--primary-dark); }
+  button.danger { color: var(--danger); border-color: #f3c2c4; }
+  button.danger:hover { background: #fdf2f2; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .warning { margin-top: 12px; padding: 10px 14px; border-radius: 8px;
+    background: #fff4e5; border: 1px solid #ffd9a0; color: #9a5b00; font-size: 14px; display: none; }
+  .warning.show { display: block; }
+  .warning.error { background: #fde2e3; border-color: #f3c2c4; color: #b91c1c; }
+  .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .toolbar .spacer { flex: 1; }
+  #monthLabel { font-weight: 600; min-width: 140px; text-align: center; }
+  .gantt-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid var(--border); }
+  table.gantt { border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+  table.gantt th, table.gantt td { padding: 0; }
+  table.gantt th.name, table.gantt td.name { position: sticky; left: 0; background: #fafbfd; z-index: 2;
+    padding: 8px 12px; text-align: left; font-weight: 500; min-width: 150px; border-right: 1px solid var(--border); }
+  table.gantt thead th { background: #fafbfd; font-weight: 500; color: var(--muted); padding: 8px 0; width: 26px; text-align: center; }
+  table.gantt thead th.weekend { background: #f3f4f6; }
+  table.gantt thead th.conflict { background: #fde2e3; color: var(--danger); font-weight: 700; }
+  table.gantt td.day { width: 26px; height: 30px; text-align: center; border-left: 1px solid #f1f2f4; }
+  table.gantt td.weekend { background: #fafbfd; }
+  table.gantt td.vac { background: #dbe4ff; }
+  table.gantt td.vac.conflict { background: #fca5a5; }
+  table.gantt tr:hover td.name { background: #f3f5fa; }
+  .empty { padding: 24px; text-align: center; color: var(--muted); font-size: 14px; }
+  .loading { padding: 24px; text-align: center; color: var(--muted); font-size: 14px; }
+  table.list { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.list th, table.list td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--border); }
+  table.list th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; }
+  table.list tr:last-child td { border-bottom: none; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; }
+  .badge.ok { background: #e7f5ec; color: #1d7a3c; }
+  .badge.conflict { background: #fde2e3; color: #b91c1c; }
+  .conn { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .conn.ok { color: #1d7a3c; }
+  .conn.err { color: var(--danger); }
+  @media (max-width: 640px) { .card { padding: 14px; } form { flex-direction: column; align-items: stretch; } input[type="text"], input[type="date"] { width: 100%; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div>
+    <h1>График отпусков</h1>
+    <p class="sub">Введите ФИО и выберите даты. Отпуск — не более 14 дней. Пересечения подсвечиваются.</p>
+    <div class="conn" id="conn">Подключение к базе…</div>
+  </div>
+
+  <section class="card">
+    <h2>Новая заявка</h2>
+    <form id="form">
+      <label>ФИО <input type="text" id="name" placeholder="Иванов Иван" required autocomplete="off"></label>
+      <label>Начало <input type="date" id="start" required></label>
+      <label>Окончание <input type="date" id="end" required></label>
+      <button type="submit" class="primary" id="submitBtn">Добавить</button>
+    </form>
+    <div class="warning" id="warning"></div>
+  </section>
+
+  <section class="card">
+    <div class="toolbar">
+      <button id="prev" type="button">←</button>
+      <span id="monthLabel"></span>
+      <button id="next" type="button">→</button>
+      <div class="spacer"></div>
+      <button id="refresh" type="button">Обновить</button>
+      <button id="export" type="button">Экспорт CSV</button>
+    </div>
+    <div class="gantt-wrap"><div id="gantt"><div class="loading">Загрузка…</div></div></div>
+  </section>
+
+  <section class="card">
+    <h2>Все заявки</h2>
+    <div id="list"><div class="loading">Загрузка…</div></div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+  const SUPABASE_URL = 'https://ekdaqltfnpkrsyyfycbe.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_KipJ7dcXSF0zOpBf8u3ySA_3pOD-8YY';
+  const MAX_DAYS = 14;
+
+  const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  let vacations = [];
+  let viewYear, viewMonth;
+  let isLoading = false;
+
+  // ---------- Supabase ----------
+  // в базе колонка end_date, в JS-объекте оставляем end для удобства
+  async function loadVacations() {
+    const { data, error } = await supabase
+      .from('vacations')
+      .select('id,name,start,end_date')
+      .order('start', { ascending: true });
+    if (error) throw error;
+    return (data || []).map(v => ({ id: v.id, name: v.name, start: v.start, end: v.end_date }));
+  }
+
+  async function insertVacation(v) {
+    const { data, error } = await supabase
+      .from('vacations')
+      .insert([{ name: v.name, start: v.start, end_date: v.end }])
+      .select('id,name,start,end_date');
+    if (error) throw error;
+    return { id: data[0].id, name: data[0].name, start: data[0].start, end: data[0].end_date };
+  }
+
+  async function deleteVacation(id) {
+    const { error } = await supabase.from('vacations').delete().eq('id', id);
+    if (error) throw error;
+  }
+
+  // ---------- Утилиты ----------
+  function toISO(d) {
+    const y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,'0'), dd = String(d.getDate()).padStart(2,'0');
+    return `${y}-${m}-${dd}`;
+  }
+  function fmtRu(iso) { const [y,m,d] = iso.split('-'); return `${d}.${m}.${y}`; }
+  function daysBetween(a, b) { return Math.round((new Date(b) - new Date(a)) / 86400000) + 1; }
+  function overlaps(a, b) { return a.start <= b.end && b.start <= a.end; }
+  function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  function setConn(text, cls) {
+    const el = document.getElementById('conn');
+    el.textContent = text;
+    el.className = 'conn' + (cls ? ' ' + cls : '');
+  }
+  function showWarning(text, isError) {
+    const warn = document.getElementById('warning');
+    warn.textContent = text;
+    warn.classList.toggle('error', !!isError);
+    warn.classList.toggle('show', !!text);
+  }
+
+  // ---------- Старт / загрузка ----------
+  async function refreshData(showError) {
+    if (isLoading) return;
+    isLoading = true;
+    try {
+      vacations = await loadVacations();
+      setConn('✓ Подключено к базе. Записей: ' + vacations.length, 'ok');
+      if (!viewYear) {
+        const t = new Date();
+        viewYear = t.getFullYear();
+        viewMonth = t.getMonth();
+        if (vacations.length) {
+          const d = new Date(vacations[0].start);
+          viewYear = d.getFullYear();
+          viewMonth = d.getMonth();
+        }
+      }
+      renderAll();
+    } catch (e) {
+      console.error('[loadVacations]', e);
+      setConn('✗ Ошибка подключения: ' + (e.message || e), 'err');
+      if (showError) showWarning('Не удалось загрузить данные: ' + (e.message || e), true);
+    } finally {
+      isLoading = false;
+    }
+  }
+
+  // ---------- Форма ----------
+  function renderPreview() {
+    const start = document.getElementById('start').value;
+    const end = document.getElementById('end').value;
+    if (!start || !end) { showWarning('', false); return; }
+    if (end < start) { showWarning('Дата окончания раньше даты начала.', true); return; }
+    const days = daysBetween(start, end);
+    if (days > MAX_DAYS) {
+      showWarning(`Отпуск не может быть длиннее ${MAX_DAYS} дней. Выбрано: ${days}.`, true);
+      return;
+    }
+    const conflicts = vacations.filter(v => overlaps({ start, end }, v));
+    if (conflicts.length) {
+      const names = [...new Set(conflicts.map(c => c.name))];
+      showWarning(`Пересечение с: ${names.join(', ')}. Можно сохранить, но лучше согласовать.`, false);
+    } else {
+      showWarning('', false);
+    }
+  }
+
+  async function onSubmit(e) {
+    e.preventDefault();
+    const name = document.getElementById('name').value.trim();
+    const start = document.getElementById('start').value;
+    const end = document.getElementById('end').value;
+    if (!name || !start || !end) return;
+    if (end < start) { showWarning('Дата окончания раньше даты начала.', true); return; }
+    const days = daysBetween(start, end);
+    if (days > MAX_DAYS) {
+      showWarning(`Отпуск не может быть длиннее ${MAX_DAYS} дней. Выбрано: ${days}.`, true);
+      return;
+    }
+    const conflicts = vacations.filter(v => overlaps({ start, end }, v));
+    if (conflicts.length) {
+      const names = [...new Set(conflicts.map(c => c.name))];
+      if (!confirm('Пересечение с: ' + names.join(', ') + '.\nВсё равно добавить?')) return;
+    }
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.textContent = 'Сохраняем…';
+    try {
+      const saved = await insertVacation({ name, start, end });
+      vacations.push(saved);
+      vacations.sort((a, b) => a.start.localeCompare(b.start));
+      document.getElementById('start').value = '';
+      document.getElementById('end').value = '';
+      showWarning('', false);
+      const d = new Date(start);
+      viewYear = d.getFullYear();
+      viewMonth = d.getMonth();
+      setConn('✓ Подключено к базе. Записей: ' + vacations.length, 'ok');
+      renderAll();
+    } catch (err) {
+      console.error('[insertVacation]', err);
+      showWarning('Не удалось сохранить: ' + (err.message || err), true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Добавить';
+    }
+  }
+
+  // ---------- Gantt ----------
+  const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+
+  function renderGantt() {
+    const gantt = document.getElementById('gantt');
+    if (!viewYear) return;
+    document.getElementById('monthLabel').textContent = `${MONTHS[viewMonth]} ${viewYear}`;
+    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+    const monthStart = toISO(new Date(viewYear, viewMonth, 1));
+    const monthEnd = toISO(new Date(viewYear, viewMonth, daysInMonth));
+
+    const dayPeople = {};
+    for (let d = 1; d <= daysInMonth; d++) {
+      const iso = toISO(new Date(viewYear, viewMonth, d));
+      const set = new Set();
+      for (const v of vacations) if (v.start <= iso && iso <= v.end) set.add(v.name);
+      dayPeople[iso] = set;
+    }
+    const names = [...new Set(vacations.filter(v => v.start <= monthEnd && v.end >= monthStart).map(v => v.name))]
+      .sort((a, b) => a.localeCompare(b, 'ru'));
+    if (!names.length) {
+      gantt.innerHTML = '<div class="empty">В этом месяце отпусков нет.</div>';
+      return;
+    }
+
+    const table = document.createElement('table');
+    table.className = 'gantt';
+    const thead = document.createElement('thead');
+    const trh = document.createElement('tr');
+    const thName = document.createElement('th'); thName.className = 'name'; thName.textContent = 'Сотрудник'; trh.appendChild(thName);
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dt = new Date(viewYear, viewMonth, d);
+      const iso = toISO(dt);
+      const wd = dt.getDay();
+      const th = document.createElement('th');
+      th.textContent = d;
+      if (wd === 0 || wd === 6) th.classList.add('weekend');
+      if (dayPeople[iso].size > 1) { th.classList.add('conflict'); th.title = 'Пересечение: ' + [...dayPeople[iso]].join(', '); }
+      trh.appendChild(th);
+    }
+    thead.appendChild(trh); table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    for (const name of names) {
+      const tr = document.createElement('tr');
+      const tdName = document.createElement('td'); tdName.className = 'name'; tdName.textContent = name; tr.appendChild(tdName);
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dt = new Date(viewYear, viewMonth, d);
+        const iso = toISO(dt);
+        const wd = dt.getDay();
+        const td = document.createElement('td'); td.className = 'day';
+        if (wd === 0 || wd === 6) td.classList.add('weekend');
+        const own = vacations.filter(v => v.name === name && v.start <= iso && iso <= v.end);
+        if (own.length) {
+          td.classList.add('vac');
+          if (dayPeople[iso].size > 1) { td.classList.add('conflict'); td.title = 'Пересечение: ' + [...dayPeople[iso]].join(', '); }
+          else { td.title = `${name}: ${fmtRu(own[0].start)} – ${fmtRu(own[0].end)}`; }
+        }
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+    gantt.innerHTML = ''; gantt.appendChild(table);
+  }
+
+  // ---------- Список ----------
+  function renderList() {
+    const list = document.getElementById('list');
+    if (!vacations.length) { list.innerHTML = '<div class="empty">Пока нет ни одной заявки.</div>'; return; }
+    const sorted = [...vacations].sort((a, b) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name, 'ru'));
+    let html = '<table class="list"><thead><tr><th>ФИО</th><th>Начало</th><th>Окончание</th><th>Дней</th><th>Статус</th><th></th></tr></thead><tbody>';
+    for (const v of sorted) {
+      const conflicts = vacations.filter(o => o.id !== v.id && overlaps(v, o));
+      const status = conflicts.length
+        ? `<span class="badge conflict" title="С кем: ${escapeHtml([...new Set(conflicts.map(c=>c.name))].join(', '))}">Пересечение</span>`
+        : `<span class="badge ok">OK</span>`;
+      html += `<tr>
+        <td>${escapeHtml(v.name)}</td>
+        <td>${fmtRu(v.start)}</td>
+        <td>${fmtRu(v.end)}</td>
+        <td>${daysBetween(v.start, v.end)}</td>
+        <td>${status}</td>
+        <td><button class="danger" type="button" data-del="${v.id}">Удалить</button></td>
+      </tr>`;
+    }
+    html += '</tbody></table>';
+    list.innerHTML = html;
+
+    list.querySelectorAll('[data-del]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (!confirm('Удалить эту заявку?')) return;
+        btn.disabled = true;
+        try {
+          await deleteVacation(btn.dataset.del);
+          vacations = vacations.filter(v => v.id !== btn.dataset.del);
+          setConn('✓ Подключено к базе. Записей: ' + vacations.length, 'ok');
+          renderAll();
+        } catch (err) {
+          console.error('[deleteVacation]', err);
+          alert('Не удалось удалить: ' + (err.message || err));
+          btn.disabled = false;
+        }
+      });
+    });
+  }
+
+  // ---------- Прочее ----------
+  function shiftMonth(delta) {
+    viewMonth += delta;
+    if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+    if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+    renderGantt();
+  }
+  function exportCSV() {
+    if (!vacations.length) { alert('Нет данных'); return; }
+    const sorted = [...vacations].sort((a, b) => a.start.localeCompare(b.start));
+    let csv = 'ФИО;Начало;Окончание;Дней\n';
+    for (const v of sorted) csv += `${v.name};${fmtRu(v.start)};${fmtRu(v.end)};${daysBetween(v.start, v.end)}\n`;
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'grafik-otpuskov.csv'; a.click();
+    URL.revokeObjectURL(url);
+  }
+  function renderAll() { renderGantt(); renderList(); }
+
+  document.getElementById('form').addEventListener('submit', onSubmit);
+  document.getElementById('prev').addEventListener('click', () => shiftMonth(-1));
+  document.getElementById('next').addEventListener('click', () => shiftMonth(1));
+  document.getElementById('refresh').addEventListener('click', () => refreshData(true));
+  document.getElementById('export').addEventListener('click', exportCSV);
+  ['name','start','end'].forEach(id => document.getElementById(id).addEventListener('input', renderPreview));
+  document.getElementById('start').addEventListener('change', () => {
+    const s = document.getElementById('start').value;
+    const e = document.getElementById('end');
+    if (s && (!e.value || e.value < s)) e.value = s;
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refreshData(false);
+  });
+
+  refreshData(true);
+})();
+</script>
+</body>
+</html>
