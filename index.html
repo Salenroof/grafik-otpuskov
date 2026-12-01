@@ -17,11 +17,14 @@
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
   form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
   label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); font-weight: 500; }
-  input, button { font: inherit; }
-  input[type="text"], input[type="date"] { padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
+  
+  /* ИСПРАВЛЕНИЕ: font-size: 16px предотвращает автоматический зум на iPhone */
+  input, button { font-family: inherit; font-size: 16px; }
+  
+  input[type="text"], input[type="date"] { padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
     background: #fff; color: var(--text); min-width: 170px; }
   input:focus { outline: 2px solid var(--primary); outline-offset: -1px; border-color: transparent; }
-  button { padding: 9px 16px; border-radius: 8px; border: 1px solid var(--border);
+  button { padding: 10px 16px; border-radius: 8px; border: 1px solid var(--border);
     background: #fff; color: var(--text); cursor: pointer; font-weight: 500; }
   button:hover { background: #f3f4f6; }
   button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
@@ -29,14 +32,17 @@
   button.danger { color: var(--danger); border-color: #f3c2c4; }
   button.danger:hover { background: #fdf2f2; }
   button:disabled { opacity: 0.5; cursor: not-allowed; }
+  
   .warning { margin-top: 12px; padding: 10px 14px; border-radius: 8px;
     background: #fff4e5; border: 1px solid #ffd9a0; color: #9a5b00; font-size: 14px; display: none; }
   .warning.show { display: block; }
   .warning.error { background: #fde2e3; border-color: #f3c2c4; color: #b91c1c; }
+  
   .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
   .toolbar .spacer { flex: 1; }
-  #monthLabel { font-weight: 600; min-width: 140px; text-align: center; }
-  .gantt-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid var(--border); }
+  #monthLabel { font-weight: 600; min-width: 140px; text-align: center; font-size: 16px; }
+  
+  .gantt-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid var(--border); -webkit-overflow-scrolling: touch; }
   table.gantt { border-collapse: collapse; font-size: 12px; white-space: nowrap; }
   table.gantt th, table.gantt td { padding: 0; }
   table.gantt th.name, table.gantt td.name { position: sticky; left: 0; background: #fafbfd; z-index: 2;
@@ -49,19 +55,37 @@
   table.gantt td.vac { background: #dbe4ff; }
   table.gantt td.vac.conflict { background: #fca5a5; }
   table.gantt tr:hover td.name { background: #f3f5fa; }
+  
   .empty { padding: 24px; text-align: center; color: var(--muted); font-size: 14px; }
   .loading { padding: 24px; text-align: center; color: var(--muted); font-size: 14px; }
+  
   table.list { width: 100%; border-collapse: collapse; font-size: 14px; }
   table.list th, table.list td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--border); }
   table.list th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; }
   table.list tr:last-child td { border-bottom: none; }
+  
   .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; }
   .badge.ok { background: #e7f5ec; color: #1d7a3c; }
   .badge.conflict { background: #fde2e3; color: #b91c1c; }
-  .conn { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  
+  .conn { font-size: 13px; color: var(--muted); margin-top: 6px; }
   .conn.ok { color: #1d7a3c; }
   .conn.err { color: var(--danger); }
-  @media (max-width: 640px) { .card { padding: 14px; } form { flex-direction: column; align-items: stretch; } input[type="text"], input[type="date"] { width: 100%; } }
+
+  /* Улучшения для мобильных телефонов */
+  @media (max-width: 640px) { 
+    body { padding: 12px 8px; }
+    .card { padding: 16px; } 
+    form { flex-direction: column; align-items: stretch; gap: 10px; } 
+    
+    /* Поля ввода на всю ширину и крупный шрифт */
+    input[type="text"], input[type="date"] { width: 100%; font-size: 16px; padding: 12px; } 
+    button[type="submit"] { width: 100%; padding: 14px; font-size: 16px; font-weight: 600; }
+    
+    /* Улучшенный скролл таблицы на телефоне */
+    .gantt-wrap { position: relative; }
+    table.list th, table.list td { padding: 10px 4px; font-size: 13px; }
+  }
 </style>
 </head>
 <body>
@@ -114,8 +138,6 @@
   let viewYear, viewMonth;
   let isLoading = false;
 
-  // ---------- Supabase ----------
-  // в базе колонка end_date, в JS-объекте оставляем end для удобства
   async function loadVacations() {
     const { data, error } = await supabase
       .from('vacations')
@@ -139,7 +161,6 @@
     if (error) throw error;
   }
 
-  // ---------- Утилиты ----------
   function toISO(d) {
     const y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,'0'), dd = String(d.getDate()).padStart(2,'0');
     return `${y}-${m}-${dd}`;
@@ -161,7 +182,6 @@
     warn.classList.toggle('show', !!text);
   }
 
-  // ---------- Старт / загрузка ----------
   async function refreshData(showError) {
     if (isLoading) return;
     isLoading = true;
@@ -188,7 +208,6 @@
     }
   }
 
-  // ---------- Форма ----------
   function renderPreview() {
     const start = document.getElementById('start').value;
     const end = document.getElementById('end').value;
@@ -250,7 +269,6 @@
     }
   }
 
-  // ---------- Gantt ----------
   const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 
   function renderGantt() {
@@ -316,7 +334,6 @@
     gantt.innerHTML = ''; gantt.appendChild(table);
   }
 
-  // ---------- Список ----------
   function renderList() {
     const list = document.getElementById('list');
     if (!vacations.length) { list.innerHTML = '<div class="empty">Пока нет ни одной заявки.</div>'; return; }
@@ -357,7 +374,6 @@
     });
   }
 
-  // ---------- Прочее ----------
   function shiftMonth(delta) {
     viewMonth += delta;
     if (viewMonth < 0) { viewMonth = 11; viewYear--; }
