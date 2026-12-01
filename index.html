@@ -2,29 +2,39 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Добавлен maximum-scale для предотвращения случайного зума -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>График отпусков</title>
 <style>
   :root { --bg: #f5f7fb; --card: #fff; --primary: #4f6ef7; --primary-dark: #3d58d8;
     --danger: #e5484d; --text: #1f2430; --muted: #6b7280; --border: #e5e7eb; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background: var(--bg); color: var(--text); padding: 24px 16px; }
-  .app { max-width: 1100px; margin: 0 auto; display: grid; gap: 16px; }
+  
+  /* Запрещаем странице скроллиться в стороны */
+  html, body { 
+    margin: 0; padding: 0; width: 100%; overflow-x: hidden; 
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+    -webkit-text-size-adjust: 100%; /* Запрет автоподстройки текста */
+  }
+  
+  body { padding: 24px 16px; }
+  .app { max-width: 1100px; margin: 0 auto; display: grid; gap: 16px; width: 100%; }
   h1 { margin: 0 0 4px; font-size: 24px; }
   h2 { margin: 0 0 12px; font-size: 17px; }
   .sub { color: var(--muted); font-size: 14px; margin: 0; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; width: 100%; overflow: hidden; }
+  
   form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
-  label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); font-weight: 500; }
+  label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); font-weight: 500; width: 100%; }
   
-  /* ИСПРАВЛЕНИЕ: font-size: 16px предотвращает автоматический зум на iPhone */
-  input, button { font-family: inherit; font-size: 16px; }
+  /* ЖЕЛЕЗОБЕТОННОЕ исправление зума: 16px + !important + touch-action */
+  input, button { font-family: inherit; font-size: 16px !important; touch-action: manipulation; }
   
-  input[type="text"], input[type="date"] { padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
-    background: #fff; color: var(--text); min-width: 170px; }
+  input[type="text"], input[type="date"] { padding: 12px; border: 1px solid var(--border); border-radius: 8px;
+    background: #fff; color: var(--text); width: 100%; }
   input:focus { outline: 2px solid var(--primary); outline-offset: -1px; border-color: transparent; }
-  button { padding: 10px 16px; border-radius: 8px; border: 1px solid var(--border);
+  button { padding: 12px 16px; border-radius: 8px; border: 1px solid var(--border);
     background: #fff; color: var(--text); cursor: pointer; font-weight: 500; }
   button:hover { background: #f3f4f6; }
   button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
@@ -42,7 +52,10 @@
   .toolbar .spacer { flex: 1; }
   #monthLabel { font-weight: 600; min-width: 140px; text-align: center; font-size: 16px; }
   
-  .gantt-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid var(--border); -webkit-overflow-scrolling: touch; }
+  /* Контейнеры для скролла таблиц */
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; border-radius: 8px; }
+  .gantt-wrap { border: 1px solid var(--border); }
+  
   table.gantt { border-collapse: collapse; font-size: 12px; white-space: nowrap; }
   table.gantt th, table.gantt td { padding: 0; }
   table.gantt th.name, table.gantt td.name { position: sticky; left: 0; background: #fafbfd; z-index: 2;
@@ -59,7 +72,8 @@
   .empty { padding: 24px; text-align: center; color: var(--muted); font-size: 14px; }
   .loading { padding: 24px; text-align: center; color: var(--muted); font-size: 14px; }
   
-  table.list { width: 100%; border-collapse: collapse; font-size: 14px; }
+  /* Список заявок */
+  table.list { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 500px; }
   table.list th, table.list td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--border); }
   table.list th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; }
   table.list tr:last-child td { border-bottom: none; }
@@ -72,19 +86,12 @@
   .conn.ok { color: #1d7a3c; }
   .conn.err { color: var(--danger); }
 
-  /* Улучшения для мобильных телефонов */
+  /* Настройки для мобильных телефонов */
   @media (max-width: 640px) { 
     body { padding: 12px 8px; }
     .card { padding: 16px; } 
-    form { flex-direction: column; align-items: stretch; gap: 10px; } 
-    
-    /* Поля ввода на всю ширину и крупный шрифт */
-    input[type="text"], input[type="date"] { width: 100%; font-size: 16px; padding: 12px; } 
-    button[type="submit"] { width: 100%; padding: 14px; font-size: 16px; font-weight: 600; }
-    
-    /* Улучшенный скролл таблицы на телефоне */
-    .gantt-wrap { position: relative; }
-    table.list th, table.list td { padding: 10px 4px; font-size: 13px; }
+    form { flex-direction: column; align-items: stretch; gap: 12px; } 
+    button[type="submit"] { width: 100%; padding: 16px; font-weight: 600; }
   }
 </style>
 </head>
@@ -116,12 +123,14 @@
       <button id="refresh" type="button">Обновить</button>
       <button id="export" type="button">Экспорт CSV</button>
     </div>
-    <div class="gantt-wrap"><div id="gantt"><div class="loading">Загрузка…</div></div></div>
+    <div class="table-wrap gantt-wrap"><div id="gantt"><div class="loading">Загрузка…</div></div></div>
   </section>
 
   <section class="card">
     <h2>Все заявки</h2>
-    <div id="list"><div class="loading">Загрузка…</div></div>
+    <div class="table-wrap" id="list-wrap">
+      <div id="list"><div class="loading">Загрузка…</div></div>
+    </div>
   </section>
 </div>
 
