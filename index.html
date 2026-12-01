@@ -6,31 +6,19 @@
 <title>График отпусков</title>
 <style>
   :root { 
-    --bg: #F4F5F7;          
-    --card: #FFFFFF;        
-    --primary: #EF3124;     
-    --primary-dark: #D6281D;
-    --text: #1C1C1E;        
-    --muted: #8E8E93;       
-    --surface: #F2F2F7;     
-    --border: #E5E5EA;      
-    --danger: #FF3B30;
-    --vac-blue: #0062FF;    
-    --vac-red: #EF3124;     
-    --holiday-bg: rgba(239, 49, 36, 0.08); /* Нежный красный фон для праздников */
+    --bg: #F4F5F7; --card: #FFFFFF; --primary: #EF3124; --primary-dark: #D6281D;
+    --text: #1C1C1E; --muted: #8E8E93; --surface: #F2F2F7; --border: #E5E5EA; --danger: #FF3B30;
+    --vac-blue: #0062FF; --vac-red: #EF3124; --holiday-bg: rgba(239, 49, 36, 0.08);
   }
   
   * { box-sizing: border-box; }
-  
   html, body { 
     margin: 0; padding: 0; width: 100%; max-width: 100vw; overflow-x: hidden; 
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background: var(--bg); color: var(--text);
-    -webkit-text-size-adjust: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); -webkit-text-size-adjust: 100%;
   }
   
   .app { max-width: 1100px; margin: 0 auto; padding: 24px 16px; display: grid; gap: 24px; width: 100%; }
-  
   h1 { margin: 0 0 8px; font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
   h2 { margin: 0 0 16px; font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
   .sub { color: var(--muted); font-size: 15px; margin: 0; line-height: 1.4; }
@@ -42,166 +30,107 @@
   
   form { display: flex; flex-direction: column; gap: 16px; width: 100%; }
   label { display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--muted); font-weight: 500; width: 100%; min-width: 0; }
+  input, button { font-family: inherit; font-size: 16px !important; touch-action: manipulation; max-width: 100%; min-width: 0; }
   
-  input, button { 
-    font-family: inherit; font-size: 16px !important; touch-action: manipulation; 
-    max-width: 100%; min-width: 0; 
-  }
-  
-  input[type="text"], input[type="date"] { 
+  input[type="text"], input[type="date"], input[type="number"] { 
     padding: 16px; background: var(--surface); border: 1px solid transparent; 
-    border-radius: 12px; color: var(--text); width: 100%; -webkit-appearance: none;
-    transition: all 0.2s ease;
+    border-radius: 12px; color: var(--text); width: 100%; -webkit-appearance: none; transition: all 0.2s ease;
   }
-  
-  input[type="text"]:focus, input[type="date"]:focus { 
-    background: #fff; border-color: var(--primary); outline: none; 
-    box-shadow: 0 0 0 3px rgba(239, 49, 36, 0.15); 
-  }
+  input:focus { background: #fff; border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(239, 49, 36, 0.15); }
   
   button { 
     padding: 14px 20px; border-radius: 12px; border: none; background: var(--surface); 
-    color: var(--text); cursor: pointer; font-weight: 600;
-    display: inline-flex; align-items: center; justify-content: center;
-    transition: background 0.2s ease;
+    color: var(--text); cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; transition: background 0.2s ease;
   }
   button:hover { background: #E5E5EA; }
-  
-  button.primary { 
-    background: var(--primary); color: #fff; width: 100%; font-size: 16px;
-    box-shadow: 0 4px 12px rgba(239, 49, 36, 0.2); 
-  }
-  button.primary:hover { background: var(--primary-dark); box-shadow: 0 6px 16px rgba(239, 49, 36, 0.3); }
-  
-  button.danger { 
-    background: #FFF0F0; color: var(--primary); padding: 8px 16px; font-size: 14px !important; 
-  }
+  button.primary { background: var(--primary); color: #fff; width: 100%; font-size: 16px; box-shadow: 0 4px 12px rgba(239, 49, 36, 0.2); }
+  button.primary:hover { background: var(--primary-dark); }
+  button.danger { background: #FFF0F0; color: var(--primary); padding: 8px 16px; font-size: 14px !important; }
   button.danger:hover { background: #FFD2CE; }
-  
-  button:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
   
   .toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; width: 100%; }
   .toolbar .spacer { flex: 1; }
   .toolbar button { background: var(--surface); padding: 10px 16px; font-size: 14px !important; }
-  .toolbar button:hover { background: #E5E5EA; }
+  #monthLabel { font-weight: 700; min-width: 140px; text-align: center; font-size: 18px; }
   
-  #monthLabel { font-weight: 700; min-width: 140px; text-align: center; font-size: 18px; letter-spacing: -0.3px; }
-  
-  .warning { margin-top: 16px; padding: 14px 16px; border-radius: 12px;
-    background: #FFF0F0; color: var(--primary); font-size: 14px; font-weight: 500; display: none; }
+  .warning { margin-top: 16px; padding: 14px 16px; border-radius: 12px; background: #FFF0F0; color: var(--primary); font-size: 14px; font-weight: 500; display: none; }
   .warning.show { display: block; }
-  .warning.error { background: #FFF0F0; color: var(--danger); }
+  .warning.error { color: var(--danger); }
   
-  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; max-width: 100%; border-radius: 12px; }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; border-radius: 12px; }
   .gantt-wrap { border: 1px solid var(--border); }
   
-  /* --- ТАБЛИЦА ГРАФИКА (GANTT) --- */
+  /* Таблица графика */
   table.gantt { border-collapse: collapse; font-size: 13px; white-space: nowrap; }
   table.gantt th, table.gantt td { padding: 0; }
-  
-  table.gantt th.name, table.gantt td.name { 
-    position: sticky; left: 0; background: #fff; z-index: 2;
-    padding: 12px 16px; text-align: left; font-weight: 600; 
-    min-width: 160px; border-right: 1px solid var(--border); 
-  }
-  
-  table.gantt thead th { 
-    background: #fff; font-weight: 600; color: var(--muted); 
-    padding: 12px 0; width: 32px; text-align: center; 
-    border-bottom: 1px solid var(--border); 
-  }
-  
+  table.gantt th.name, table.gantt td.name { position: sticky; left: 0; background: #fff; z-index: 2; padding: 12px 16px; text-align: left; font-weight: 600; min-width: 160px; border-right: 1px solid var(--border); }
+  table.gantt thead th { background: #fff; font-weight: 600; color: var(--muted); padding: 12px 0; width: 32px; text-align: center; border-bottom: 1px solid var(--border); }
   table.gantt thead th.weekend { color: var(--danger); opacity: 0.7; }
   table.gantt thead th.holiday { color: var(--primary); font-weight: 800; background: var(--holiday-bg); }
   table.gantt thead th.conflict { background: #FFF0F0; color: var(--primary); font-weight: 800; }
-  
-  table.gantt td.day { 
-    width: 32px; height: 36px; text-align: center; 
-    border-left: 1px solid var(--surface); 
-  }
+  table.gantt td.day { width: 32px; height: 36px; text-align: center; border-left: 1px solid var(--surface); }
   table.gantt td.weekend { background: #FAFAFC; }
   table.gantt td.holiday { background: var(--holiday-bg); }
-  
-  /* ЗАКРАШЕННЫЕ ДНИ ОТПУСКА */
-  table.gantt td.vac { 
-    background: var(--vac-blue); 
-    border-left-color: transparent; 
-    border-right-color: transparent;
-  } 
-  
-  /* Пересечения - ярко-красные */
-  table.gantt td.vac.conflict { 
-    background: var(--vac-red); 
-  }
-  
-  /* Скругления для красивых плашек */
+  table.gantt td.vac { background: var(--vac-blue); border-left-color: transparent; border-right-color: transparent; }
+  table.gantt td.vac.conflict { background: var(--vac-red); }
   table.gantt td.vac-start { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
   table.gantt td.vac-end { border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
   
-  table.gantt tr:hover td.name { background: #FAFAFC; }
+  /* КАРТОЧКИ СОТРУДНИКОВ */
+  .employees-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .emp-card { background: var(--surface); border-radius: 16px; padding: 20px; border: 1px solid var(--border); }
+  .emp-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+  .emp-name { font-size: 18px; font-weight: 700; }
+  .emp-balance-box { display: flex; flex-direction: column; gap: 4px; text-align: right; }
+  .emp-balance-label { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+  .emp-balance-val { font-size: 24px; font-weight: 800; color: #00B341; }
+  .emp-balance-val.negative { color: var(--primary); }
   
-  /* --- ТАБЛИЦА СПИСКА (ДЕСКТОП) --- */
+  .emp-details { display: flex; flex-direction: column; gap: 8px; font-size: 14px; margin-bottom: 16px; }
+  .emp-row { display: flex; justify-content: space-between; color: var(--muted); }
+  .emp-row span:last-child { color: var(--text); font-weight: 600; }
+  
+  .emp-initial-input { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; }
+  .emp-initial-input input { padding: 8px 12px; width: 80px; text-align: center; }
+  
+  .emp-vacations { background: #fff; border-radius: 12px; padding: 12px; font-size: 13px; }
+  .emp-vacations-title { font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+  .emp-vac-item { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--border); }
+  .emp-vac-item:last-child { border-bottom: none; }
+
+  /* Таблица списка заявок */
   table.list { width: 100%; border-collapse: collapse; font-size: 15px; }
-  table.list th { 
-    color: var(--muted); font-weight: 600; font-size: 12px; 
-    text-transform: uppercase; letter-spacing: 0.5px; 
-    padding: 12px 8px; text-align: left; border-bottom: 2px solid var(--surface); 
-  }
-  table.list td { 
-    padding: 16px 8px; text-align: left; border-bottom: 1px solid var(--surface); font-weight: 500;
-  }
-  table.list tr:last-child td { border-bottom: none; }
+  table.list th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; padding: 12px 8px; text-align: left; border-bottom: 2px solid var(--surface); }
+  table.list td { padding: 16px 8px; text-align: left; border-bottom: 1px solid var(--surface); font-weight: 500; }
   
   .badge { display: inline-block; padding: 6px 12px; border-radius: 100px; font-size: 13px; font-weight: 600; }
   .badge.ok { background: #E5F9ED; color: #00B341; }
   .badge.conflict { background: #FFF0F0; color: var(--primary); }
   
   .conn { font-size: 14px; color: var(--muted); margin-top: 8px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
-  .conn.ok { color: #00B341; }
-  .conn.ok::before { content: '●'; }
-  .conn.err { color: var(--danger); }
-  .conn.err::before { content: '●'; }
-
+  .conn.ok { color: #00B341; } .conn.ok::before { content: '●'; }
+  .conn.err { color: var(--danger); } .conn.err::before { content: '●'; }
   .empty, .loading { padding: 32px; text-align: center; color: var(--muted); font-size: 15px; font-weight: 500; }
 
-  /* --- МОБИЛЬНАЯ АДАПТАЦИЯ --- */
+  /* Мобильная адаптация */
   @media (max-width: 640px) { 
     .app { padding: 16px 12px; gap: 16px; }
     .card { padding: 20px; border-radius: 20px; } 
-    
     .toolbar { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; }
     .toolbar button { padding: 12px; font-size: 14px !important; }
     .toolbar #refresh, .toolbar #export { grid-column: span 3; }
-    
-    form { gap: 12px; }
     h1 { font-size: 24px; }
+    .employees-grid { grid-template-columns: 1fr; }
     
-    /* КАРТОЧКИ ВМЕСТО ТАБЛИЦЫ */
     table.list, table.list tbody, table.list tr, table.list td { display: block; width: 100%; }
     table.list thead { display: none; }
-    table.list tr {
-      border: 1px solid var(--border); border-radius: 16px;
-      margin-bottom: 16px; padding: 16px; background: #FAFAFC;
-    }
-    table.list tr:last-child { margin-bottom: 0; }
-    
-    table.list td {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 8px 0; border-bottom: 1px dashed var(--border); border-top: none; text-align: right;
-    }
-    table.list td:last-child {
-      border-bottom: none; padding-top: 16px; padding-bottom: 0; justify-content: center;
-    }
-    
-    table.list td::before {
-      content: attr(data-label); font-weight: 600; color: var(--muted); font-size: 13px; margin-right: 16px;
-    }
+    table.list tr { border: 1px solid var(--border); border-radius: 16px; margin-bottom: 16px; padding: 16px; background: #FAFAFC; }
+    table.list td { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--border); border-top: none; text-align: right; }
+    table.list td:last-child { border-bottom: none; padding-top: 16px; justify-content: center; }
+    table.list td::before { content: attr(data-label); font-weight: 600; color: var(--muted); font-size: 13px; margin-right: 16px; }
     table.list td:last-child::before { display: none; }
-    
-    table.list td button.danger {
-      width: 100%; padding: 12px; font-size: 15px !important;
-      background: #FFF0F0; border: 1px solid #FFD2CE;
-    }
+    table.list td button.danger { width: 100%; padding: 12px; font-size: 15px !important; }
   }
 </style>
 </head>
@@ -209,7 +138,7 @@
 <div class="app">
   <div>
     <h1>График отпусков</h1>
-    <p class="sub">Выберите даты. Праздничные дни (14 в году) автоматически вычитаются из отпуска и подсвечиваются красным.</p>
+    <p class="sub">Заявки, пересечения и автоматический расчет остатка отпускных дней.</p>
     <div class="conn" id="conn">Подключение к базе…</div>
   </div>
 
@@ -222,6 +151,13 @@
       <button type="submit" class="primary" id="submitBtn">Добавить</button>
     </form>
     <div class="warning" id="warning"></div>
+  </section>
+
+  <section class="card">
+    <h2>Сотрудники и остатки</h2>
+    <div class="employees-grid" id="employees-grid">
+      <div class="loading">Загрузка данных…</div>
+    </div>
   </section>
 
   <section class="card">
@@ -248,40 +184,47 @@
 (() => {
   const SUPABASE_URL = 'https://ekdaqltfnpkrsyyfycbe.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_KipJ7dcXSF0zOpBf8u3ySA_3pOD-8YY';
-  
-  // Список официальных праздников РФ (14 дней)
+  const ACCRUAL_PER_DAY = 28 / 365; // ~0.0767 дней за каждый день
+
   const HOLIDAYS = [
-    '01-01', '01-02', '01-03', '01-04', '01-05', '01-06', '01-07', '01-08', // Новый год
-    '02-23', // День защитника Отечества
-    '03-08', // Международный женский день
-    '05-01', // Праздник Весны и Труда
-    '05-09', // День Победы
-    '06-12', // День России
-    '11-04'  // День народного единства
+    '01-01', '01-02', '01-03', '01-04', '01-05', '01-06', '01-07', '01-08',
+    '02-23', '03-08', '05-01', '05-09', '06-12', '11-04'
   ];
 
   const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   let vacations = [];
+  let employees = [];
   let viewYear, viewMonth;
   let isLoading = false;
 
-  async function loadVacations() {
-    const { data, error } = await supabase
-      .from('vacations')
-      .select('id,name,start,end_date')
-      .order('start', { ascending: true });
-    if (error) throw error;
-    return (data || []).map(v => ({ id: v.id, name: v.name, start: v.start, end: v.end_date }));
+  async function loadData() {
+    const [vacRes, empRes] = await Promise.all([
+      supabase.from('vacations').select('id,name,start,end_date').order('start', { ascending: true }),
+      supabase.from('employees').select('*').order('name', { ascending: true })
+    ]);
+    if (vacRes.error) throw vacRes.error;
+    if (empRes.error) throw empRes.error;
+    
+    vacations = (vacRes.data || []).map(v => ({ id: v.id, name: v.name, start: v.start, end: v.end_date }));
+    employees = empRes.data || [];
   }
 
   async function insertVacation(v) {
-    const { data, error } = await supabase
-      .from('vacations')
-      .insert([{ name: v.name, start: v.start, end_date: v.end }])
-      .select('id,name,start,end_date');
+    const { data, error } = await supabase.from('vacations').insert([{ name: v.name, start: v.start, end_date: v.end }]).select('id,name,start,end_date');
     if (error) throw error;
     return { id: data[0].id, name: data[0].name, start: data[0].start, end: data[0].end_date };
+  }
+
+  async function insertEmployee(name) {
+    const { data, error } = await supabase.from('employees').insert([{ name: name, initial_balance: 0 }]).select();
+    if (error && error.code !== '23505') throw error; // Игнорируем ошибку дубликата
+    return data ? data[0] : null;
+  }
+
+  async function updateEmployeeBalance(id, balance) {
+    const { error } = await supabase.from('employees').update({ initial_balance: balance }).eq('id', id);
+    if (error) throw error;
   }
 
   async function deleteVacation(id) {
@@ -295,20 +238,16 @@
   }
   function fmtRu(iso) { const [y,m,d] = iso.split('-'); return `${d}.${m}.${y}`; }
   
-  // Подсчет дней с учетом праздников
   function calcVacationDays(startStr, endStr) {
     const partsS = startStr.split('-');
     const partsE = endStr.split('-');
     let current = new Date(partsS[0], partsS[1] - 1, partsS[2]);
     const end = new Date(partsE[0], partsE[1] - 1, partsE[2]);
     let days = 0;
-    
     while (current <= end) {
       const mm = String(current.getMonth() + 1).padStart(2, '0');
       const dd = String(current.getDate()).padStart(2, '0');
-      if (!HOLIDAYS.includes(`${mm}-${dd}`)) {
-        days++;
-      }
+      if (!HOLIDAYS.includes(`${mm}-${dd}`)) days++;
       current.setDate(current.getDate() + 1);
     }
     return days;
@@ -333,7 +272,7 @@
     if (isLoading) return;
     isLoading = true;
     try {
-      vacations = await loadVacations();
+      await loadData();
       setConn('Подключено к базе. Записей: ' + vacations.length, 'ok');
       if (!viewYear) {
         const t = new Date();
@@ -347,7 +286,7 @@
       }
       renderAll();
     } catch (e) {
-      console.error('[loadVacations]', e);
+      console.error('[loadData]', e);
       setConn('Ошибка подключения: ' + (e.message || e), 'err');
       if (showError) showWarning('Не удалось загрузить данные: ' + (e.message || e), true);
     } finally {
@@ -389,24 +328,111 @@
     btn.disabled = true;
     btn.textContent = 'Сохраняем…';
     try {
+      // Проверяем, существует ли сотрудник. Если нет - создаем
+      const existingEmp = employees.find(emp => emp.name.toLowerCase() === name.toLowerCase());
+      if (!existingEmp) {
+        await insertEmployee(name);
+      }
+
       const saved = await insertVacation({ name, start, end });
       vacations.push(saved);
       vacations.sort((a, b) => a.start.localeCompare(b.start));
+      
       document.getElementById('start').value = '';
       document.getElementById('end').value = '';
       showWarning('', false);
       const d = new Date(start);
       viewYear = d.getFullYear();
       viewMonth = d.getMonth();
-      setConn('Подключено к базе. Записей: ' + vacations.length, 'ok');
-      renderAll();
+      
+      await refreshData(false);
     } catch (err) {
-      console.error('[insertVacation]', err);
+      console.error('[onSubmit]', err);
       showWarning('Не удалось сохранить: ' + (err.message || err), true);
     } finally {
       btn.disabled = false;
       btn.textContent = 'Добавить';
     }
+  }
+
+  function renderEmployees() {
+    const grid = document.getElementById('employees-grid');
+    if (!employees.length) {
+      grid.innerHTML = '<div class="empty">Пока нет ни одного сотрудника.</div>';
+      return;
+    }
+
+    let html = '';
+    for (const emp of employees) {
+      // Считаем, сколько дней прошло с момента создания карточки
+      const createdDate = new Date(emp.created_at);
+      const now = new Date();
+      const diffTime = Math.abs(now - createdDate);
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+      
+      const accrued = diffDays * ACCRUAL_PER_DAY;
+      
+      // Считаем, сколько дней использовано (по всем заявкам этого сотрудника)
+      const empVacations = vacations.filter(v => v.name === emp.name);
+      const used = empVacations.reduce((sum, v) => sum + calcVacationDays(v.start, v.end), 0);
+      
+      // Итоговый баланс: начальный + начислено - использовано
+      const balance = (Number(emp.initial_balance) + accrued - used).toFixed(1);
+      const balanceClass = balance < 0 ? 'negative' : '';
+
+      html += `
+        <div class="emp-card">
+          <div class="emp-header">
+            <div class="emp-name">${escapeHtml(emp.name)}</div>
+            <div class="emp-balance-box">
+              <div class="emp-balance-label">Остаток</div>
+              <div class="emp-balance-val ${balanceClass}">${balance} дн.</div>
+            </div>
+          </div>
+          
+          <div class="emp-details">
+            <div class="emp-row"><span>Начислено автоматически:</span> <span>+${accrued.toFixed(1)}</span></div>
+            <div class="emp-row"><span>Использовано (по заявкам):</span> <span>-${used.toFixed(1)}</span></div>
+            <div class="emp-row"><span>С момента создания:</span> <span>${diffDays} дн.</span></div>
+          </div>
+
+          <div class="emp-initial-input">
+            <label style="flex-direction: row; align-items: center; width: 100%;">
+              <span style="white-space: nowrap; margin-right: 8px;">Начальный остаток:</span>
+              <input type="number" step="0.1" value="${emp.initial_balance}" data-bal-id="${emp.id}" class="bal-input">
+            </label>
+          </div>
+
+          <div class="emp-vacations">
+            <div class="emp-vacations-title">Запланированные отпуска:</div>
+            ${empVacations.length === 0 ? '<div style="color: var(--muted);">Нет заявок</div>' : ''}
+            ${empVacations.map(v => `
+              <div class="emp-vac-item">
+                <span>${fmtRu(v.start)} – ${fmtRu(v.end)}</span>
+                <span><b>${calcVacationDays(v.start, v.end)} дн.</b></span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+    grid.innerHTML = html;
+
+    // Обработчик изменения начального баланса
+    grid.querySelectorAll('.bal-input').forEach(input => {
+      input.addEventListener('change', async (e) => {
+        const id = e.target.dataset.balId;
+        const val = parseFloat(e.target.value) || 0;
+        e.target.disabled = true;
+        try {
+          await updateEmployeeBalance(id, val);
+          await refreshData(false);
+        } catch (err) {
+          alert('Ошибка обновления баланса: ' + err.message);
+          e.target.disabled = false;
+        }
+      });
+    });
   }
 
   const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
@@ -426,12 +452,8 @@
       for (const v of vacations) if (v.start <= iso && iso <= v.end) set.add(v.name);
       dayPeople[iso] = set;
     }
-    const names = [...new Set(vacations.filter(v => v.start <= monthEnd && v.end >= monthStart).map(v => v.name))]
-      .sort((a, b) => a.localeCompare(b, 'ru'));
-    if (!names.length) {
-      gantt.innerHTML = '<div class="empty">В этом месяце отпусков нет.</div>';
-      return;
-    }
+    const names = [...new Set(vacations.filter(v => v.start <= monthEnd && v.end >= monthStart).map(v => v.name))].sort((a, b) => a.localeCompare(b, 'ru'));
+    if (!names.length) { gantt.innerHTML = '<div class="empty">В этом месяце отпусков нет.</div>'; return; }
 
     const table = document.createElement('table');
     table.className = 'gantt';
@@ -443,8 +465,7 @@
       const dt = new Date(viewYear, viewMonth, d);
       const iso = toISO(dt);
       const wd = dt.getDay();
-      const mmdd = iso.substring(5); // 'MM-DD'
-      
+      const mmdd = iso.substring(5);
       const th = document.createElement('th');
       th.textContent = d;
       if (wd === 0 || wd === 6) th.classList.add('weekend');
@@ -458,13 +479,11 @@
     for (const name of names) {
       const tr = document.createElement('tr');
       const tdName = document.createElement('td'); tdName.className = 'name'; tdName.textContent = name; tr.appendChild(tdName);
-      
       for (let d = 1; d <= daysInMonth; d++) {
         const dt = new Date(viewYear, viewMonth, d);
         const iso = toISO(dt);
         const wd = dt.getDay();
         const mmdd = iso.substring(5);
-        
         const td = document.createElement('td'); td.className = 'day';
         if (wd === 0 || wd === 6) td.classList.add('weekend');
         if (HOLIDAYS.includes(mmdd)) td.classList.add('holiday');
@@ -473,16 +492,9 @@
         if (own.length) {
           const active = own[0]; 
           td.classList.add('vac');
-          
           if (active.start === iso) td.classList.add('vac-start');
           if (active.end === iso) td.classList.add('vac-end');
-
-          if (dayPeople[iso].size > 1) { 
-            td.classList.add('conflict'); 
-            td.title = 'Пересечение: ' + [...dayPeople[iso]].join(', '); 
-          } else { 
-            td.title = `${name}: ${fmtRu(active.start)} – ${fmtRu(active.end)}`; 
-          }
+          if (dayPeople[iso].size > 1) { td.classList.add('conflict'); td.title = 'Пересечение: ' + [...dayPeople[iso]].join(', '); }
         }
         tr.appendChild(td);
       }
@@ -496,13 +508,11 @@
     const list = document.getElementById('list');
     if (!vacations.length) { list.innerHTML = '<div class="empty">Пока нет ни одной заявки.</div>'; return; }
     const sorted = [...vacations].sort((a, b) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name, 'ru'));
-    
     let html = '<table class="list"><thead><tr><th>ФИО</th><th>Начало</th><th>Окончание</th><th>Дней отпуска</th><th>Статус</th><th></th></tr></thead><tbody>';
+    
     for (const v of sorted) {
       const conflicts = vacations.filter(o => o.id !== v.id && overlaps(v, o));
-      const status = conflicts.length
-        ? `<span class="badge conflict" title="С кем: ${escapeHtml([...new Set(conflicts.map(c=>c.name))].join(', '))}">Пересечение</span>`
-        : `<span class="badge ok">OK</span>`;
+      const status = conflicts.length ? `<span class="badge conflict">Пересечение</span>` : `<span class="badge ok">OK</span>`;
       html += `<tr>
         <td data-label="ФИО">${escapeHtml(v.name)}</td>
         <td data-label="Начало">${fmtRu(v.start)}</td>
@@ -521,12 +531,9 @@
         btn.disabled = true;
         try {
           await deleteVacation(btn.dataset.del);
-          vacations = vacations.filter(v => v.id !== btn.dataset.del);
-          setConn('Подключено к базе. Записей: ' + vacations.length, 'ok');
-          renderAll();
+          await refreshData(false);
         } catch (err) {
-          console.error('[deleteVacation]', err);
-          alert('Не удалось удалить: ' + (err.message || err));
+          alert('Ошибка: ' + err.message);
           btn.disabled = false;
         }
       });
@@ -543,7 +550,7 @@
   function exportCSV() {
     if (!vacations.length) { alert('Нет данных'); return; }
     const sorted = [...vacations].sort((a, b) => a.start.localeCompare(b.start));
-    let csv = 'ФИО;Начало;Окончание;Дней отпуска (без праздников)\n';
+    let csv = 'ФИО;Начало;Окончание;Дней отпуска\n';
     for (const v of sorted) csv += `${v.name};${fmtRu(v.start)};${fmtRu(v.end)};${calcVacationDays(v.start, v.end)}\n`;
     const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -551,7 +558,7 @@
     URL.revokeObjectURL(url);
   }
   
-  function renderAll() { renderGantt(); renderList(); }
+  function renderAll() { renderEmployees(); renderGantt(); renderList(); }
 
   document.getElementById('form').addEventListener('submit', onSubmit);
   document.getElementById('prev').addEventListener('click', () => shiftMonth(-1));
