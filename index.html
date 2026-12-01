@@ -15,10 +15,9 @@
     --surface: #F2F2F7;     
     --border: #E5E5EA;      
     --danger: #FF3B30;
-    
-    /* Новые цвета для календаря */
-    --vac-blue: #0062FF;    /* Яркий синий */
-    --vac-red: #EF3124;     /* Яркий красный */
+    --vac-blue: #0062FF;    
+    --vac-red: #EF3124;     
+    --holiday-bg: rgba(239, 49, 36, 0.08); /* Нежный красный фон для праздников */
   }
   
   * { box-sizing: border-box; }
@@ -113,6 +112,7 @@
   }
   
   table.gantt thead th.weekend { color: var(--danger); opacity: 0.7; }
+  table.gantt thead th.holiday { color: var(--primary); font-weight: 800; background: var(--holiday-bg); }
   table.gantt thead th.conflict { background: #FFF0F0; color: var(--primary); font-weight: 800; }
   
   table.gantt td.day { 
@@ -120,6 +120,7 @@
     border-left: 1px solid var(--surface); 
   }
   table.gantt td.weekend { background: #FAFAFC; }
+  table.gantt td.holiday { background: var(--holiday-bg); }
   
   /* ЗАКРАШЕННЫЕ ДНИ ОТПУСКА */
   table.gantt td.vac { 
@@ -134,14 +135,8 @@
   }
   
   /* Скругления для красивых плашек */
-  table.gantt td.vac-start { 
-    border-top-left-radius: 8px; 
-    border-bottom-left-radius: 8px; 
-  }
-  table.gantt td.vac-end { 
-    border-top-right-radius: 8px; 
-    border-bottom-right-radius: 8px; 
-  }
+  table.gantt td.vac-start { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+  table.gantt td.vac-end { border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
   
   table.gantt tr:hover td.name { background: #FAFAFC; }
   
@@ -214,7 +209,7 @@
 <div class="app">
   <div>
     <h1>График отпусков</h1>
-    <p class="sub">Введите ФИО и выберите даты. Отпуск — не более 14 дней. Пересечения подсвечиваются.</p>
+    <p class="sub">Выберите даты. Праздничные дни (14 в году) автоматически вычитаются из отпуска и подсвечиваются красным.</p>
     <div class="conn" id="conn">Подключение к базе…</div>
   </div>
 
@@ -253,7 +248,17 @@
 (() => {
   const SUPABASE_URL = 'https://ekdaqltfnpkrsyyfycbe.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_KipJ7dcXSF0zOpBf8u3ySA_3pOD-8YY';
-  const MAX_DAYS = 14;
+  
+  // Список официальных праздников РФ (14 дней)
+  const HOLIDAYS = [
+    '01-01', '01-02', '01-03', '01-04', '01-05', '01-06', '01-07', '01-08', // Новый год
+    '02-23', // День защитника Отечества
+    '03-08', // Международный женский день
+    '05-01', // Праздник Весны и Труда
+    '05-09', // День Победы
+    '06-12', // День России
+    '11-04'  // День народного единства
+  ];
 
   const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -289,7 +294,26 @@
     return `${y}-${m}-${dd}`;
   }
   function fmtRu(iso) { const [y,m,d] = iso.split('-'); return `${d}.${m}.${y}`; }
-  function daysBetween(a, b) { return Math.round((new Date(b) - new Date(a)) / 86400000) + 1; }
+  
+  // Подсчет дней с учетом праздников
+  function calcVacationDays(startStr, endStr) {
+    const partsS = startStr.split('-');
+    const partsE = endStr.split('-');
+    let current = new Date(partsS[0], partsS[1] - 1, partsS[2]);
+    const end = new Date(partsE[0], partsE[1] - 1, partsE[2]);
+    let days = 0;
+    
+    while (current <= end) {
+      const mm = String(current.getMonth() + 1).padStart(2, '0');
+      const dd = String(current.getDate()).padStart(2, '0');
+      if (!HOLIDAYS.includes(`${mm}-${dd}`)) {
+        days++;
+      }
+      current.setDate(current.getDate() + 1);
+    }
+    return days;
+  }
+
   function overlaps(a, b) { return a.start <= b.end && b.start <= a.end; }
   function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
@@ -336,17 +360,14 @@
     const end = document.getElementById('end').value;
     if (!start || !end) { showWarning('', false); return; }
     if (end < start) { showWarning('Дата окончания раньше даты начала.', true); return; }
-    const days = daysBetween(start, end);
-    if (days > MAX_DAYS) {
-      showWarning(`Отпуск не может быть длиннее ${MAX_DAYS} дней. Выбрано: ${days}.`, true);
-      return;
-    }
+
+    const days = calcVacationDays(start, end);
     const conflicts = vacations.filter(v => overlaps({ start, end }, v));
     if (conflicts.length) {
       const names = [...new Set(conflicts.map(c => c.name))];
-      showWarning(`Пересечение с: ${names.join(', ')}. Можно сохранить, но лучше согласовать.`, false);
+      showWarning(`Пересечение с: ${names.join(', ')}. Дней отпуска (без праздников): ${days}.`, false);
     } else {
-      showWarning('', false);
+      showWarning(`Выбрано дней отпуска (без учета праздников): ${days}.`, false);
     }
   }
 
@@ -357,11 +378,7 @@
     const end = document.getElementById('end').value;
     if (!name || !start || !end) return;
     if (end < start) { showWarning('Дата окончания раньше даты начала.', true); return; }
-    const days = daysBetween(start, end);
-    if (days > MAX_DAYS) {
-      showWarning(`Отпуск не может быть длиннее ${MAX_DAYS} дней. Выбрано: ${days}.`, true);
-      return;
-    }
+
     const conflicts = vacations.filter(v => overlaps({ start, end }, v));
     if (conflicts.length) {
       const names = [...new Set(conflicts.map(c => c.name))];
@@ -421,13 +438,17 @@
     const thead = document.createElement('thead');
     const trh = document.createElement('tr');
     const thName = document.createElement('th'); thName.className = 'name'; thName.textContent = 'Сотрудник'; trh.appendChild(thName);
+    
     for (let d = 1; d <= daysInMonth; d++) {
       const dt = new Date(viewYear, viewMonth, d);
       const iso = toISO(dt);
       const wd = dt.getDay();
+      const mmdd = iso.substring(5); // 'MM-DD'
+      
       const th = document.createElement('th');
       th.textContent = d;
       if (wd === 0 || wd === 6) th.classList.add('weekend');
+      if (HOLIDAYS.includes(mmdd)) th.classList.add('holiday');
       if (dayPeople[iso].size > 1) { th.classList.add('conflict'); th.title = 'Пересечение: ' + [...dayPeople[iso]].join(', '); }
       trh.appendChild(th);
     }
@@ -437,19 +458,22 @@
     for (const name of names) {
       const tr = document.createElement('tr');
       const tdName = document.createElement('td'); tdName.className = 'name'; tdName.textContent = name; tr.appendChild(tdName);
+      
       for (let d = 1; d <= daysInMonth; d++) {
         const dt = new Date(viewYear, viewMonth, d);
         const iso = toISO(dt);
         const wd = dt.getDay();
+        const mmdd = iso.substring(5);
+        
         const td = document.createElement('td'); td.className = 'day';
         if (wd === 0 || wd === 6) td.classList.add('weekend');
+        if (HOLIDAYS.includes(mmdd)) td.classList.add('holiday');
         
         const own = vacations.filter(v => v.name === name && v.start <= iso && iso <= v.end);
         if (own.length) {
-          const active = own[0]; // Берем текущий отпуск этого человека
+          const active = own[0]; 
           td.classList.add('vac');
           
-          // Добавляем скругления для начала и конца отпуска
           if (active.start === iso) td.classList.add('vac-start');
           if (active.end === iso) td.classList.add('vac-end');
 
@@ -473,7 +497,7 @@
     if (!vacations.length) { list.innerHTML = '<div class="empty">Пока нет ни одной заявки.</div>'; return; }
     const sorted = [...vacations].sort((a, b) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name, 'ru'));
     
-    let html = '<table class="list"><thead><tr><th>ФИО</th><th>Начало</th><th>Окончание</th><th>Дней</th><th>Статус</th><th></th></tr></thead><tbody>';
+    let html = '<table class="list"><thead><tr><th>ФИО</th><th>Начало</th><th>Окончание</th><th>Дней отпуска</th><th>Статус</th><th></th></tr></thead><tbody>';
     for (const v of sorted) {
       const conflicts = vacations.filter(o => o.id !== v.id && overlaps(v, o));
       const status = conflicts.length
@@ -483,7 +507,7 @@
         <td data-label="ФИО">${escapeHtml(v.name)}</td>
         <td data-label="Начало">${fmtRu(v.start)}</td>
         <td data-label="Окончание">${fmtRu(v.end)}</td>
-        <td data-label="Дней">${daysBetween(v.start, v.end)}</td>
+        <td data-label="Дней отпуска"><b>${calcVacationDays(v.start, v.end)}</b></td>
         <td data-label="Статус">${status}</td>
         <td data-label="Действие"><button class="danger" type="button" data-del="${v.id}">Удалить</button></td>
       </tr>`;
@@ -519,8 +543,8 @@
   function exportCSV() {
     if (!vacations.length) { alert('Нет данных'); return; }
     const sorted = [...vacations].sort((a, b) => a.start.localeCompare(b.start));
-    let csv = 'ФИО;Начало;Окончание;Дней\n';
-    for (const v of sorted) csv += `${v.name};${fmtRu(v.start)};${fmtRu(v.end)};${daysBetween(v.start, v.end)}\n`;
+    let csv = 'ФИО;Начало;Окончание;Дней отпуска (без праздников)\n';
+    for (const v of sorted) csv += `${v.name};${fmtRu(v.start)};${fmtRu(v.end)};${calcVacationDays(v.start, v.end)}\n`;
     const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = 'grafik-otpuskov.csv'; a.click();
