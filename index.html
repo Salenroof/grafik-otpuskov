@@ -2,20 +2,19 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<!-- Запрет любых масштабирований -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>График отпусков</title>
 <style>
   /* --- ЦВЕТОВАЯ ПАЛИТРА И ШРИФТЫ (ALFA STYLE) --- */
   :root { 
-    --bg: #F4F5F7;          /* Светло-серый фон */
-    --card: #FFFFFF;        /* Белый фон карточек */
-    --primary: #EF3124;     /* Фирменный красный */
+    --bg: #F4F5F7;          
+    --card: #FFFFFF;        
+    --primary: #EF3124;     
     --primary-dark: #D6281D;
-    --text: #1C1C1E;        /* Почти черный */
-    --muted: #8E8E93;       /* Серый для подписей */
-    --surface: #F2F2F7;     /* Фон полей ввода */
-    --border: #E5E5EA;      /* Границы */
+    --text: #1C1C1E;        
+    --muted: #8E8E93;       
+    --surface: #F2F2F7;     
+    --border: #E5E5EA;      
     --danger: #FF3B30;
   }
   
@@ -28,104 +27,69 @@
     -webkit-text-size-adjust: 100%;
   }
   
-  /* --- ОБЩАЯ СТРУКТУРА --- */
   .app { max-width: 1100px; margin: 0 auto; padding: 24px 16px; display: grid; gap: 24px; width: 100%; }
   
   h1 { margin: 0 0 8px; font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
   h2 { margin: 0 0 16px; font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
   .sub { color: var(--muted); font-size: 15px; margin: 0; line-height: 1.4; }
   
-  /* Карточки с мягкой тенью */
   .card { 
-    background: var(--card); 
-    border-radius: 24px; 
-    padding: 24px; 
-    width: 100%; 
-    overflow: hidden; 
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04); /* Мягкая тень */
-    border: none;
+    background: var(--card); border-radius: 24px; padding: 24px; 
+    width: 100%; overflow: hidden; box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04); border: none;
   }
   
-  /* --- ФОРМА --- */
   form { display: flex; flex-direction: column; gap: 16px; width: 100%; }
   label { display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--muted); font-weight: 500; width: 100%; min-width: 0; }
   
-  /* Поля ввода в стиле iOS */
   input, button { 
-    font-family: inherit; 
-    font-size: 16px !important; /* Фикс зума на iPhone */
-    touch-action: manipulation; 
-    max-width: 100%; 
-    min-width: 0; 
+    font-family: inherit; font-size: 16px !important; touch-action: manipulation; 
+    max-width: 100%; min-width: 0; 
   }
   
   input[type="text"], input[type="date"] { 
-    padding: 16px; 
-    background: var(--surface);
-    border: 1px solid transparent; 
-    border-radius: 12px;
-    color: var(--text); 
-    width: 100%;
-    -webkit-appearance: none;
+    padding: 16px; background: var(--surface); border: 1px solid transparent; 
+    border-radius: 12px; color: var(--text); width: 100%; -webkit-appearance: none;
     transition: all 0.2s ease;
   }
   
   input[type="text"]:focus, input[type="date"]:focus { 
-    background: #fff;
-    border-color: var(--primary); 
-    outline: none; 
-    box-shadow: 0 0 0 3px rgba(239, 49, 36, 0.15); /* Красное свечение */
+    background: #fff; border-color: var(--primary); outline: none; 
+    box-shadow: 0 0 0 3px rgba(239, 49, 36, 0.15); 
   }
   
-  /* Кнопки */
   button { 
-    padding: 14px 20px; 
-    border-radius: 12px; 
-    border: none;
-    background: var(--surface); 
-    color: var(--text); 
-    cursor: pointer; 
-    font-weight: 600;
+    padding: 14px 20px; border-radius: 12px; border: none; background: var(--surface); 
+    color: var(--text); cursor: pointer; font-weight: 600;
     display: inline-flex; align-items: center; justify-content: center;
     transition: background 0.2s ease;
   }
   button:hover { background: #E5E5EA; }
   
   button.primary { 
-    background: var(--primary); 
-    color: #fff; 
-    width: 100%; 
-    font-size: 16px;
-    box-shadow: 0 4px 12px rgba(239, 49, 36, 0.2); /* Легкая тень для кнопки */
+    background: var(--primary); color: #fff; width: 100%; font-size: 16px;
+    box-shadow: 0 4px 12px rgba(239, 49, 36, 0.2); 
   }
   button.primary:hover { background: var(--primary-dark); box-shadow: 0 6px 16px rgba(239, 49, 36, 0.3); }
   
   button.danger { 
-    background: #FFF0F0;
-    color: var(--primary); 
-    padding: 8px 16px; 
-    font-size: 14px !important; 
+    background: #FFF0F0; color: var(--primary); padding: 8px 16px; font-size: 14px !important; 
   }
   button.danger:hover { background: #FFD2CE; }
   
   button:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
   
-  /* --- ПАНЕЛЬ ИНСТРУМЕНТОВ --- */
   .toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; width: 100%; }
   .toolbar .spacer { flex: 1; }
-  
   .toolbar button { background: var(--surface); padding: 10px 16px; font-size: 14px !important; }
   .toolbar button:hover { background: #E5E5EA; }
   
   #monthLabel { font-weight: 700; min-width: 140px; text-align: center; font-size: 18px; letter-spacing: -0.3px; }
   
-  /* --- УВЕДОМЛЕНИЯ --- */
   .warning { margin-top: 16px; padding: 14px 16px; border-radius: 12px;
     background: #FFF0F0; color: var(--primary); font-size: 14px; font-weight: 500; display: none; }
   .warning.show { display: block; }
   .warning.error { background: #FFF0F0; color: var(--danger); }
   
-  /* --- ТАБЛИЦЫ --- */
   .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; max-width: 100%; border-radius: 12px; }
   .gantt-wrap { border: 1px solid var(--border); }
   
@@ -139,43 +103,38 @@
     min-width: 160px; border-right: 1px solid var(--border); 
   }
   
+  /* Увеличили ширину колонок дней, чтобы числа не слипались */
   table.gantt thead th { 
     background: #fff; font-weight: 600; color: var(--muted); 
-    padding: 12px 0; width: 28px; text-align: center; 
+    padding: 12px 0; width: 32px; text-align: center; 
     border-bottom: 1px solid var(--border); 
   }
   
   table.gantt thead th.weekend { color: var(--danger); opacity: 0.7; }
   table.gantt thead th.conflict { background: #FFF0F0; color: var(--primary); font-weight: 800; }
   
-  table.gantt td.day { width: 28px; height: 36px; text-align: center; border-left: 1px solid var(--surface); }
+  table.gantt td.day { width: 32px; height: 36px; text-align: center; border-left: 1px solid var(--surface); }
   table.gantt td.weekend { background: #FAFAFC; }
-  
-  /* Цвета отпусков: нежно-голубой для обычных, красный для пересечений */
   table.gantt td.vac { background: #E5F0FF; } 
   table.gantt td.vac.conflict { background: var(--primary); opacity: 0.8; }
-  
   table.gantt tr:hover td.name { background: #FAFAFC; }
   
-  /* Таблица списка */
-  table.list { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 500px; }
+  /* Таблица списка (десктоп) */
+  table.list { width: 100%; border-collapse: collapse; font-size: 15px; }
   table.list th { 
     color: var(--muted); font-weight: 600; font-size: 12px; 
     text-transform: uppercase; letter-spacing: 0.5px; 
     padding: 12px 8px; text-align: left; border-bottom: 2px solid var(--surface); 
   }
   table.list td { 
-    padding: 16px 8px; text-align: left; border-bottom: 1px solid var(--surface); 
-    font-weight: 500;
+    padding: 16px 8px; text-align: left; border-bottom: 1px solid var(--surface); font-weight: 500;
   }
   table.list tr:last-child td { border-bottom: none; }
   
-  /* Бейджи */
   .badge { display: inline-block; padding: 6px 12px; border-radius: 100px; font-size: 13px; font-weight: 600; }
   .badge.ok { background: #E5F9ED; color: #00B341; }
   .badge.conflict { background: #FFF0F0; color: var(--primary); }
   
-  /* Индикатор подключения */
   .conn { font-size: 14px; color: var(--muted); margin-top: 8px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
   .conn.ok { color: #00B341; }
   .conn.ok::before { content: '●'; }
@@ -184,18 +143,70 @@
 
   .empty, .loading { padding: 32px; text-align: center; color: var(--muted); font-size: 15px; font-weight: 500; }
 
-  /* --- АДАПТАЦИЯ ПОД МОБИЛЬНЫЕ --- */
+  /* --- МОБИЛЬНАЯ АДАПТАЦИЯ (КАРТОЧКИ ВМЕСТО ТАБЛИЦЫ) --- */
   @media (max-width: 640px) { 
     .app { padding: 16px 12px; gap: 16px; }
     .card { padding: 20px; border-radius: 20px; } 
     
+    /* Панель инструментов */
     .toolbar { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; }
     .toolbar button { padding: 12px; font-size: 14px !important; }
     .toolbar #refresh, .toolbar #export { grid-column: span 3; }
     
     form { gap: 12px; }
     h1 { font-size: 24px; }
-    table.list th, table.list td { padding: 12px 8px; font-size: 14px; }
+    
+    /* МАГИЯ КАРТОЧЕК: Превращаем строки таблицы в блоки */
+    table.list, table.list tbody, table.list tr, table.list td { 
+      display: block; 
+      width: 100%; 
+    }
+    table.list thead { 
+      display: none; /* Скрываем заголовки таблицы */
+    }
+    table.list tr {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      margin-bottom: 16px;
+      padding: 16px;
+      background: #FAFAFC;
+    }
+    table.list tr:last-child { margin-bottom: 0; }
+    
+    table.list td {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px dashed var(--border);
+      border-top: none;
+      text-align: right;
+    }
+    table.list td:last-child {
+      border-bottom: none;
+      padding-top: 16px;
+      padding-bottom: 0;
+      justify-content: center;
+    }
+    
+    /* Подписи к полям (ФИО, Начало и т.д.), которые мы передаем из JS */
+    table.list td::before {
+      content: attr(data-label);
+      font-weight: 600;
+      color: var(--muted);
+      font-size: 13px;
+      margin-right: 16px;
+    }
+    table.list td:last-child::before { display: none; } /* Убираем подпись у кнопки */
+    
+    /* Увеличиваем кнопку удаления на телефоне */
+    table.list td button.danger {
+      width: 100%;
+      padding: 12px;
+      font-size: 15px !important;
+      background: #FFF0F0;
+      border: 1px solid #FFD2CE;
+    }
   }
 </style>
 </head>
@@ -450,6 +461,8 @@
     const list = document.getElementById('list');
     if (!vacations.length) { list.innerHTML = '<div class="empty">Пока нет ни одной заявки.</div>'; return; }
     const sorted = [...vacations].sort((a, b) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name, 'ru'));
+    
+    // Добавляем data-label к каждой ячейке, чтобы на мобилке было понятно, что это за поле
     let html = '<table class="list"><thead><tr><th>ФИО</th><th>Начало</th><th>Окончание</th><th>Дней</th><th>Статус</th><th></th></tr></thead><tbody>';
     for (const v of sorted) {
       const conflicts = vacations.filter(o => o.id !== v.id && overlaps(v, o));
@@ -457,12 +470,12 @@
         ? `<span class="badge conflict" title="С кем: ${escapeHtml([...new Set(conflicts.map(c=>c.name))].join(', '))}">Пересечение</span>`
         : `<span class="badge ok">OK</span>`;
       html += `<tr>
-        <td>${escapeHtml(v.name)}</td>
-        <td>${fmtRu(v.start)}</td>
-        <td>${fmtRu(v.end)}</td>
-        <td>${daysBetween(v.start, v.end)}</td>
-        <td>${status}</td>
-        <td><button class="danger" type="button" data-del="${v.id}">Удалить</button></td>
+        <td data-label="ФИО">${escapeHtml(v.name)}</td>
+        <td data-label="Начало">${fmtRu(v.start)}</td>
+        <td data-label="Окончание">${fmtRu(v.end)}</td>
+        <td data-label="Дней">${daysBetween(v.start, v.end)}</td>
+        <td data-label="Статус">${status}</td>
+        <td data-label="Действие"><button class="danger" type="button" data-del="${v.id}">Удалить</button></td>
       </tr>`;
     }
     html += '</tbody></table>';
