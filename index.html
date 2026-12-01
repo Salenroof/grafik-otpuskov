@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>График отпусков</title>
 <style>
-  /* --- ЦВЕТОВАЯ ПАЛИТРА И ШРИФТЫ (ALFA STYLE) --- */
   :root { 
     --bg: #F4F5F7;          
     --card: #FFFFFF;        
@@ -16,6 +15,10 @@
     --surface: #F2F2F7;     
     --border: #E5E5EA;      
     --danger: #FF3B30;
+    
+    /* Новые цвета для календаря */
+    --vac-blue: #0062FF;    /* Яркий синий */
+    --vac-red: #EF3124;     /* Яркий красный */
   }
   
   * { box-sizing: border-box; }
@@ -93,7 +96,7 @@
   .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; max-width: 100%; border-radius: 12px; }
   .gantt-wrap { border: 1px solid var(--border); }
   
-  /* Таблица графика (Gantt) */
+  /* --- ТАБЛИЦА ГРАФИКА (GANTT) --- */
   table.gantt { border-collapse: collapse; font-size: 13px; white-space: nowrap; }
   table.gantt th, table.gantt td { padding: 0; }
   
@@ -103,7 +106,6 @@
     min-width: 160px; border-right: 1px solid var(--border); 
   }
   
-  /* Увеличили ширину колонок дней, чтобы числа не слипались */
   table.gantt thead th { 
     background: #fff; font-weight: 600; color: var(--muted); 
     padding: 12px 0; width: 32px; text-align: center; 
@@ -113,13 +115,37 @@
   table.gantt thead th.weekend { color: var(--danger); opacity: 0.7; }
   table.gantt thead th.conflict { background: #FFF0F0; color: var(--primary); font-weight: 800; }
   
-  table.gantt td.day { width: 32px; height: 36px; text-align: center; border-left: 1px solid var(--surface); }
+  table.gantt td.day { 
+    width: 32px; height: 36px; text-align: center; 
+    border-left: 1px solid var(--surface); 
+  }
   table.gantt td.weekend { background: #FAFAFC; }
-  table.gantt td.vac { background: #E5F0FF; } 
-  table.gantt td.vac.conflict { background: var(--primary); opacity: 0.8; }
+  
+  /* ЗАКРАШЕННЫЕ ДНИ ОТПУСКА */
+  table.gantt td.vac { 
+    background: var(--vac-blue); 
+    border-left-color: transparent; 
+    border-right-color: transparent;
+  } 
+  
+  /* Пересечения - ярко-красные */
+  table.gantt td.vac.conflict { 
+    background: var(--vac-red); 
+  }
+  
+  /* Скругления для красивых плашек */
+  table.gantt td.vac-start { 
+    border-top-left-radius: 8px; 
+    border-bottom-left-radius: 8px; 
+  }
+  table.gantt td.vac-end { 
+    border-top-right-radius: 8px; 
+    border-bottom-right-radius: 8px; 
+  }
+  
   table.gantt tr:hover td.name { background: #FAFAFC; }
   
-  /* Таблица списка (десктоп) */
+  /* --- ТАБЛИЦА СПИСКА (ДЕСКТОП) --- */
   table.list { width: 100%; border-collapse: collapse; font-size: 15px; }
   table.list th { 
     color: var(--muted); font-weight: 600; font-size: 12px; 
@@ -143,12 +169,11 @@
 
   .empty, .loading { padding: 32px; text-align: center; color: var(--muted); font-size: 15px; font-weight: 500; }
 
-  /* --- МОБИЛЬНАЯ АДАПТАЦИЯ (КАРТОЧКИ ВМЕСТО ТАБЛИЦЫ) --- */
+  /* --- МОБИЛЬНАЯ АДАПТАЦИЯ --- */
   @media (max-width: 640px) { 
     .app { padding: 16px 12px; gap: 16px; }
     .card { padding: 20px; border-radius: 20px; } 
     
-    /* Панель инструментов */
     .toolbar { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; }
     .toolbar button { padding: 12px; font-size: 14px !important; }
     .toolbar #refresh, .toolbar #export { grid-column: span 3; }
@@ -156,56 +181,31 @@
     form { gap: 12px; }
     h1 { font-size: 24px; }
     
-    /* МАГИЯ КАРТОЧЕК: Превращаем строки таблицы в блоки */
-    table.list, table.list tbody, table.list tr, table.list td { 
-      display: block; 
-      width: 100%; 
-    }
-    table.list thead { 
-      display: none; /* Скрываем заголовки таблицы */
-    }
+    /* КАРТОЧКИ ВМЕСТО ТАБЛИЦЫ */
+    table.list, table.list tbody, table.list tr, table.list td { display: block; width: 100%; }
+    table.list thead { display: none; }
     table.list tr {
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      margin-bottom: 16px;
-      padding: 16px;
-      background: #FAFAFC;
+      border: 1px solid var(--border); border-radius: 16px;
+      margin-bottom: 16px; padding: 16px; background: #FAFAFC;
     }
     table.list tr:last-child { margin-bottom: 0; }
     
     table.list td {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 8px 0;
-      border-bottom: 1px dashed var(--border);
-      border-top: none;
-      text-align: right;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 0; border-bottom: 1px dashed var(--border); border-top: none; text-align: right;
     }
     table.list td:last-child {
-      border-bottom: none;
-      padding-top: 16px;
-      padding-bottom: 0;
-      justify-content: center;
+      border-bottom: none; padding-top: 16px; padding-bottom: 0; justify-content: center;
     }
     
-    /* Подписи к полям (ФИО, Начало и т.д.), которые мы передаем из JS */
     table.list td::before {
-      content: attr(data-label);
-      font-weight: 600;
-      color: var(--muted);
-      font-size: 13px;
-      margin-right: 16px;
+      content: attr(data-label); font-weight: 600; color: var(--muted); font-size: 13px; margin-right: 16px;
     }
-    table.list td:last-child::before { display: none; } /* Убираем подпись у кнопки */
+    table.list td:last-child::before { display: none; }
     
-    /* Увеличиваем кнопку удаления на телефоне */
     table.list td button.danger {
-      width: 100%;
-      padding: 12px;
-      font-size: 15px !important;
-      background: #FFF0F0;
-      border: 1px solid #FFD2CE;
+      width: 100%; padding: 12px; font-size: 15px !important;
+      background: #FFF0F0; border: 1px solid #FFD2CE;
     }
   }
 </style>
@@ -443,11 +443,22 @@
         const wd = dt.getDay();
         const td = document.createElement('td'); td.className = 'day';
         if (wd === 0 || wd === 6) td.classList.add('weekend');
+        
         const own = vacations.filter(v => v.name === name && v.start <= iso && iso <= v.end);
         if (own.length) {
+          const active = own[0]; // Берем текущий отпуск этого человека
           td.classList.add('vac');
-          if (dayPeople[iso].size > 1) { td.classList.add('conflict'); td.title = 'Пересечение: ' + [...dayPeople[iso]].join(', '); }
-          else { td.title = `${name}: ${fmtRu(own[0].start)} – ${fmtRu(own[0].end)}`; }
+          
+          // Добавляем скругления для начала и конца отпуска
+          if (active.start === iso) td.classList.add('vac-start');
+          if (active.end === iso) td.classList.add('vac-end');
+
+          if (dayPeople[iso].size > 1) { 
+            td.classList.add('conflict'); 
+            td.title = 'Пересечение: ' + [...dayPeople[iso]].join(', '); 
+          } else { 
+            td.title = `${name}: ${fmtRu(active.start)} – ${fmtRu(active.end)}`; 
+          }
         }
         tr.appendChild(td);
       }
@@ -462,7 +473,6 @@
     if (!vacations.length) { list.innerHTML = '<div class="empty">Пока нет ни одной заявки.</div>'; return; }
     const sorted = [...vacations].sort((a, b) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name, 'ru'));
     
-    // Добавляем data-label к каждой ячейке, чтобы на мобилке было понятно, что это за поле
     let html = '<table class="list"><thead><tr><th>ФИО</th><th>Начало</th><th>Окончание</th><th>Дней</th><th>Статус</th><th></th></tr></thead><tbody>';
     for (const v of sorted) {
       const conflicts = vacations.filter(o => o.id !== v.id && overlaps(v, o));
