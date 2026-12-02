@@ -1,0 +1,17 @@
+name: Supabase Keep-Alive
+
+on:
+  schedule:
+    # Запускать каждые 3 дня в 03:00 по UTC (в 06:00 по Москве)
+    - cron: '0 3 */3 * *'
+  workflow_dispatch: # Эта строка позволяет запустить проверку вручную (кнопкой)
+
+jobs:
+  ping-supabase:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase REST API
+        run: |
+          curl -s -o /dev/null -w "%{http_code}" \
+            -H "apikey: sb_publishable_KipJ7dcXSF0zOpBf8u3ySA_3pOD-8YY" \
+            "https://ekdaqltfnpkrsyyfycbe.supabase.co/rest/v1/vacations?select=id&limit=1"
