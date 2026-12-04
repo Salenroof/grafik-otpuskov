@@ -45,9 +45,9 @@
   button:hover { background: #E5E5EA; }
   button.primary { background: var(--primary); color: #fff; width: 100%; font-size: 16px; box-shadow: 0 4px 12px rgba(239, 49, 36, 0.2); }
   button.primary:hover { background: var(--primary-dark); }
+  button.primary:disabled { background: #E5E5EA; color: var(--muted); box-shadow: none; cursor: not-allowed; }
   button.danger { background: #FFF0F0; color: var(--primary); padding: 8px 16px; font-size: 14px !important; }
   button.danger:hover { background: #FFD2CE; }
-  button:disabled { opacity: 0.5; cursor: not-allowed; }
   
   .toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; width: 100%; }
   .toolbar .spacer { flex: 1; }
@@ -56,7 +56,8 @@
   
   .warning { margin-top: 16px; padding: 14px 16px; border-radius: 12px; background: #FFF0F0; color: var(--primary); font-size: 14px; font-weight: 500; display: none; }
   .warning.show { display: block; }
-  .warning.error { color: var(--danger); }
+  .warning.error { background: #FFD2CE; color: var(--danger); }
+  .warning.info { background: #E5F0FF; color: #0062FF; }
   
   .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; border-radius: 12px; }
   .gantt-wrap { border: 1px solid var(--border); }
@@ -77,15 +78,10 @@
   table.gantt td.vac-start { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
   table.gantt td.vac-end { border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
   
-  /* АККОРДЕОН (Скрываемые карточки) */
-  .accordion-header { 
-    display: flex; justify-content: space-between; align-items: center; 
-    cursor: pointer; user-select: none; padding-bottom: 16px; 
-  }
+  /* АККОРДЕОН */
+  .accordion-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; padding-bottom: 16px; }
   .accordion-header:hover h2 { color: var(--primary); }
-  .arrow-icon { 
-    font-size: 12px; color: var(--muted); transition: transform 0.3s ease; 
-  }
+  .arrow-icon { font-size: 12px; color: var(--muted); transition: transform 0.3s ease; }
   .accordion-header.collapsed .arrow-icon { transform: rotate(-90deg); }
   .employees-grid.collapsed { display: none; }
 
@@ -96,11 +92,7 @@
   .emp-name-wrapper { display: flex; align-items: center; gap: 8px; }
   .emp-name { font-size: 18px; font-weight: 700; }
   
-  /* Кнопка удаления сотрудника (крестик) */
-  .del-emp-btn { 
-    background: none; border: none; color: var(--muted); font-size: 24px; 
-    cursor: pointer; padding: 0 8px; line-height: 1; transition: color 0.2s; 
-  }
+  .del-emp-btn { background: none; border: none; color: var(--muted); font-size: 24px; cursor: pointer; padding: 0 8px; line-height: 1; transition: color 0.2s; }
   .del-emp-btn:hover { color: var(--primary); }
   
   .emp-balance-box { display: flex; flex-direction: column; gap: 4px; text-align: right; }
@@ -174,7 +166,6 @@
     <div class="warning" id="warning"></div>
   </section>
 
-  <!-- ГРАФИК ПЕРЕНЕСЕН НАВЕРХ -->
   <section class="card">
     <div class="toolbar">
       <button id="prev" type="button">←</button>
@@ -187,7 +178,6 @@
     <div class="table-wrap gantt-wrap"><div id="gantt"><div class="loading">Загрузка…</div></div></div>
   </section>
 
-  <!-- КАРТОЧКИ СТАЛИ СКРЫВАЕМЫМИ -->
   <section class="card">
     <div class="accordion-header" id="emp-toggle">
       <h2>Сотрудники и остатки</h2>
@@ -227,12 +217,10 @@
   let viewYear, viewMonth;
   let isLoading = false;
 
-  // Обработчик аккордеона (свернуть/развернуть сотрудников)
   document.getElementById('emp-toggle').addEventListener('click', function() {
     const grid = document.getElementById('employees-grid');
-    const header = this;
     grid.classList.toggle('collapsed');
-    header.classList.toggle('collapsed');
+    this.classList.toggle('collapsed');
   });
 
   async function loadData() {
@@ -266,13 +254,10 @@
 
   async function deleteEmployee(id, name) {
     if (!confirm(`Удалить карточку сотрудника "${name}"?\nВсе его заявки на отпуск также будут удалены.`)) return;
-    
     const { error: vacError } = await supabase.from('vacations').delete().eq('name', name);
     if (vacError) throw vacError;
-    
     const { error: empError } = await supabase.from('employees').delete().eq('id', id);
     if (empError) throw empError;
-    
     await refreshData(false);
   }
 
@@ -306,6 +291,23 @@
     return days;
   }
 
+  // --- НОВАЯ ФУНКЦИЯ: Расчет баланса сотрудника ---
+  function getEmployeeBalance(empName) {
+    const emp = employees.find(e => e.name.toLowerCase() === empName.trim().toLowerCase());
+    if (!emp) return 0; // Если сотрудника нет в базе, у него 0 дней
+
+    const now = new Date();
+    let diffDays = 0;
+    if (now > ACCRUAL_START_DATE) {
+      diffDays = Math.floor((now - ACCRUAL_START_DATE) / (1000 * 60 * 60 * 24));
+    }
+    const accrued = diffDays * ACCRUAL_PER_DAY;
+    const empVacations = vacations.filter(v => v.name.toLowerCase() === emp.name.toLowerCase());
+    const used = empVacations.reduce((sum, v) => sum + calcVacationDays(v.start, v.end), 0);
+    
+    return Number(emp.initial_balance) + accrued - used;
+  }
+
   function overlaps(a, b) { return a.start <= b.end && b.start <= a.end; }
   function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
@@ -314,11 +316,13 @@
     el.textContent = text;
     el.className = 'conn' + (cls ? ' ' + cls : '');
   }
-  function showWarning(text, isError) {
+  function showWarning(text, isError, isInfo) {
     const warn = document.getElementById('warning');
     warn.textContent = text;
-    warn.classList.toggle('error', !!isError);
-    warn.classList.toggle('show', !!text);
+    warn.className = 'warning';
+    if (text) warn.classList.add('show');
+    if (isError) warn.classList.add('error');
+    if (isInfo) warn.classList.add('info');
   }
 
   async function refreshData(showError) {
@@ -347,20 +351,43 @@
     }
   }
 
+  // --- ОБНОВЛЕННЫЙ ПРЕВЬЮ ФОРМЫ ---
   function renderPreview() {
+    const name = document.getElementById('name').value.trim();
     const start = document.getElementById('start').value;
     const end = document.getElementById('end').value;
-    if (!start || !end) { showWarning('', false); return; }
-    if (end < start) { showWarning('Дата окончания раньше даты начала.', true); return; }
+    const submitBtn = document.getElementById('submitBtn');
 
-    const days = calcVacationDays(start, end);
+    if (!start || !end) { showWarning('', false); submitBtn.disabled = false; return; }
+    if (end < start) { showWarning('Дата окончания раньше даты начала.', true); submitBtn.disabled = true; return; }
+
+    const requestedDays = calcVacationDays(start, end);
+    
+    // Проверка баланса
+    if (name) {
+      const balance = getEmployeeBalance(name);
+      
+      if (requestedDays > balance + 0.01) { // +0.01 для погрешности float
+        showWarning(`Недостаточно дней! Запрошено: ${formatNum(requestedDays)}, доступно: ${formatNum(balance)}. Если вы новый сотрудник, сначала укажите остаток в карточке ниже.`, true);
+        submitBtn.disabled = true; // Блокируем кнопку
+        return;
+      } else {
+        showWarning(`Запрошено дней: ${formatNum(requestedDays)}. Доступный остаток: ${formatNum(balance)}.`, false, true);
+      }
+    }
+
+    // Проверка пересечений
     const conflicts = vacations.filter(v => overlaps({ start, end }, v));
     if (conflicts.length) {
       const names = [...new Set(conflicts.map(c => c.name))];
-      showWarning(`Пересечение с: ${names.join(', ')}. Дней отпуска (без праздников): ${days}.`, false);
-    } else {
-      showWarning(`Выбрано дней отпуска (без учета праздников): ${days}.`, false);
+      if (name) {
+        showWarning(`Пересечение с: ${names.join(', ')}. Дней отпуска: ${requestedDays}. Доступно: ${formatNum(getEmployeeBalance(name))}.`, false);
+      } else {
+        showWarning(`Пересечение с: ${names.join(', ')}. Дней отпуска: ${requestedDays}.`, false);
+      }
     }
+    
+    submitBtn.disabled = false; // Разблокируем, если всё ок
   }
 
   async function onSubmit(e) {
@@ -369,7 +396,17 @@
     const start = document.getElementById('start').value;
     const end = document.getElementById('end').value;
     if (!name || !start || !end) return;
+    
     if (end < start) { showWarning('Дата окончания раньше даты начала.', true); return; }
+
+    const requestedDays = calcVacationDays(start, end);
+    const balance = getEmployeeBalance(name);
+    
+    // Жесткая проверка перед сохранением
+    if (requestedDays > balance + 0.01) {
+      showWarning(`Недостаточно дней отпуска! Доступно: ${formatNum(balance)}, запрошено: ${formatNum(requestedDays)}.`, true);
+      return;
+    }
 
     const conflicts = vacations.filter(v => overlaps({ start, end }, v));
     if (conflicts.length) {
@@ -404,9 +441,11 @@
     } finally {
       btn.disabled = false;
       btn.textContent = 'Добавить';
+      renderPreview(); // Пересчитываем превью после отправки
     }
   }
 
+  // --- ОБНОВЛЕННЫЙ РЕНДЕР КАРТОЧЕК (использует общую функцию баланса) ---
   function renderEmployees() {
     const grid = document.getElementById('employees-grid');
     if (!employees.length) {
@@ -416,19 +455,16 @@
 
     let html = '';
     for (const emp of employees) {
+      const balance = getEmployeeBalance(emp.name);
+      const balanceClass = balance < 0 ? 'negative' : '';
+
+      // Для отображения деталей все еще нужно посчитать накопления и траты
       const now = new Date();
       let diffDays = 0;
-      if (now > ACCRUAL_START_DATE) {
-        const diffTime = Math.abs(now - ACCRUAL_START_DATE);
-        diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24)); 
-      }
-      
+      if (now > ACCRUAL_START_DATE) diffDays = Math.floor((now - ACCRUAL_START_DATE) / (1000 * 60 * 60 * 24));
       const accrued = diffDays * ACCRUAL_PER_DAY;
       const empVacations = vacations.filter(v => v.name === emp.name);
       const used = empVacations.reduce((sum, v) => sum + calcVacationDays(v.start, v.end), 0);
-      
-      const balance = Number(emp.initial_balance) + accrued - used;
-      const balanceClass = balance < 0 ? 'negative' : '';
 
       html += `
         <div class="emp-card">
@@ -479,6 +515,7 @@
         try {
           await updateEmployeeBalance(id, val);
           await refreshData(false);
+          renderPreview(); // Пересчитываем форму, если баланс изменился
         } catch (err) {
           alert('Ошибка обновления баланса: ' + err.message);
           e.target.disabled = false;
@@ -493,6 +530,7 @@
         e.target.disabled = true;
         try {
           await deleteEmployee(id, name);
+          renderPreview(); // Пересчитываем форму, если сотрудника удалили
         } catch (err) {
           alert('Ошибка удаления: ' + err.message);
           e.target.disabled = false;
@@ -598,6 +636,7 @@
         try {
           await deleteVacation(btn.dataset.del);
           await refreshData(false);
+          renderPreview(); // Обновляем форму после удаления заявки
         } catch (err) {
           alert('Ошибка: ' + err.message);
           btn.disabled = false;
@@ -631,12 +670,15 @@
   document.getElementById('next').addEventListener('click', () => shiftMonth(1));
   document.getElementById('refresh').addEventListener('click', () => refreshData(true));
   document.getElementById('export').addEventListener('click', exportCSV);
+  
+  // Слушаем изменения во всех трех полях формы для пересчета превью
   ['name','start','end'].forEach(id => document.getElementById(id).addEventListener('input', renderPreview));
   
   document.getElementById('start').addEventListener('change', () => {
     const s = document.getElementById('start').value;
     const e = document.getElementById('end');
     if (s && (!e.value || e.value < s)) e.value = s;
+    renderPreview();
   });
   
   document.addEventListener('visibilitychange', () => {
