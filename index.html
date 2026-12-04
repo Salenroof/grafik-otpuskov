@@ -54,7 +54,7 @@
   .toolbar button { background: var(--surface); padding: 10px 16px; font-size: 14px !important; }
   #monthLabel { font-weight: 700; min-width: 140px; text-align: center; font-size: 18px; }
   
-  .warning { margin-top: 16px; padding: 14px 16px; border-radius: 12px; background: #FFF0F0; color: var(--primary); font-size: 14px; font-weight: 500; display: none; }
+  .warning { margin-top: 16px; padding: 14px 16px; border-radius: 12px; background: #FFF0F0; color: var(--primary); font-size: 14px; font-weight: 500; display: none; line-height: 1.4; }
   .warning.show { display: block; }
   .warning.error { background: #FFD2CE; color: var(--danger); }
   .warning.info { background: #E5F0FF; color: #0062FF; }
@@ -78,12 +78,23 @@
   table.gantt td.vac-start { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
   table.gantt td.vac-end { border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
   
-  /* АККОРДЕОН */
+  /* АККОРДЕОН И ФОРМА СОТРУДНИКА */
   .accordion-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; padding-bottom: 16px; }
   .accordion-header:hover h2 { color: var(--primary); }
+  .accordion-actions { display: flex; align-items: center; gap: 12px; }
+  .btn-add-emp { background: var(--surface); color: var(--text); padding: 8px 16px; border-radius: 100px; font-size: 14px !important; font-weight: 600; }
+  .btn-add-emp:hover { background: #E5E5EA; }
+  
   .arrow-icon { font-size: 12px; color: var(--muted); transition: transform 0.3s ease; }
   .accordion-header.collapsed .arrow-icon { transform: rotate(-90deg); }
   .employees-grid.collapsed { display: none; }
+
+  .add-emp-form-wrap { display: none; margin-bottom: 24px; background: var(--surface); padding: 16px; border-radius: 16px; border: 1px solid var(--border); }
+  .add-emp-form-wrap.show { display: block; }
+  .add-emp-form-wrap h3 { margin: 0 0 12px; font-size: 16px; font-weight: 700; }
+  .add-emp-form { display: flex; gap: 10px; flex-wrap: wrap; }
+  .add-emp-form input { flex: 1; min-width: 150px; background: #fff; }
+  .add-emp-form button { width: auto; padding: 0 20px; }
 
   /* КАРТОЧКИ СОТРУДНИКОВ */
   .employees-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
@@ -135,6 +146,8 @@
     .toolbar #refresh, .toolbar #export { grid-column: span 3; }
     h1 { font-size: 24px; }
     .employees-grid { grid-template-columns: 1fr; }
+    .add-emp-form { flex-direction: column; }
+    .add-emp-form button { padding: 12px; }
     
     table.list, table.list tbody, table.list tr, table.list td { display: block; width: 100%; }
     table.list thead { display: none; }
@@ -181,8 +194,22 @@
   <section class="card">
     <div class="accordion-header" id="emp-toggle">
       <h2>Сотрудники и остатки</h2>
-      <span class="arrow-icon">▼</span>
+      <div class="accordion-actions">
+        <button class="btn-add-emp" id="btn-show-add-emp" type="button">+ Создать</button>
+        <span class="arrow-icon">▼</span>
+      </div>
     </div>
+    
+    <!-- Форма добавления нового сотрудника -->
+    <div class="add-emp-form-wrap" id="add-emp-form-wrap">
+      <h3>Новая карточка сотрудника</h3>
+      <div class="add-emp-form">
+        <input type="text" id="new-emp-name" placeholder="ФИО сотрудника" autocomplete="off">
+        <input type="number" id="new-emp-bal" placeholder="Остаток (дн.)" step="0.1" value="0">
+        <button id="btn-save-emp" class="primary" style="width: auto;" type="button">Сохранить</button>
+      </div>
+    </div>
+
     <div class="employees-grid collapsed" id="employees-grid">
       <div class="loading">Загрузка данных…</div>
     </div>
@@ -217,10 +244,53 @@
   let viewYear, viewMonth;
   let isLoading = false;
 
-  document.getElementById('emp-toggle').addEventListener('click', function() {
+  document.getElementById('emp-toggle').addEventListener('click', function(e) {
+    // Не переключать аккордеон, если нажали на кнопку "Создать"
+    if (e.target.id === 'btn-show-add-emp') return; 
     const grid = document.getElementById('employees-grid');
     grid.classList.toggle('collapsed');
     this.classList.toggle('collapsed');
+  });
+
+  document.getElementById('btn-show-add-emp').addEventListener('click', function(e) {
+    e.stopPropagation(); // Останавливаем всплытие, чтобы аккордеон не закрывался
+    const wrap = document.getElementById('add-emp-form-wrap');
+    const grid = document.getElementById('employees-grid');
+    wrap.classList.toggle('show');
+    
+    // Если открываем форму — автоматически разворачиваем список
+    if (wrap.classList.contains('show')) {
+      grid.classList.remove('collapsed');
+      document.getElementById('emp-toggle').classList.remove('collapsed');
+      document.getElementById('new-emp-name').focus();
+    }
+  });
+
+  document.getElementById('btn-save-emp').addEventListener('click', async () => {
+    const nameInput = document.getElementById('new-emp-name');
+    const balInput = document.getElementById('new-emp-bal');
+    const name = nameInput.value.trim();
+    const bal = parseFloat(balInput.value) || 0;
+
+    if (!name) { alert('Введите ФИО сотрудника'); return; }
+
+    const btn = document.getElementById('btn-save-emp');
+    btn.disabled = true;
+    btn.textContent = 'Сохраняем...';
+
+    try {
+      await insertEmployee(name, bal);
+      nameInput.value = '';
+      balInput.value = '0';
+      document.getElementById('add-emp-form-wrap').classList.remove('show');
+      await refreshData(false);
+      renderPreview();
+    } catch (err) {
+      alert('Ошибка создания: ' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Сохранить';
+    }
   });
 
   async function loadData() {
@@ -241,9 +311,12 @@
     return { id: data[0].id, name: data[0].name, start: data[0].start, end: data[0].end_date };
   }
 
-  async function insertEmployee(name) {
-    const { data, error } = await supabase.from('employees').insert([{ name: name, initial_balance: 0 }]).select();
-    if (error && error.code !== '23505') throw error; 
+  async function insertEmployee(name, balance = 0) {
+    const { data, error } = await supabase.from('employees').insert([{ name: name, initial_balance: balance }]).select();
+    if (error) {
+      if (error.code === '23505') throw new Error('Сотрудник с таким именем уже существует');
+      throw error;
+    }
     return data ? data[0] : null;
   }
 
@@ -291,10 +364,9 @@
     return days;
   }
 
-  // --- НОВАЯ ФУНКЦИЯ: Расчет баланса сотрудника ---
   function getEmployeeBalance(empName) {
     const emp = employees.find(e => e.name.toLowerCase() === empName.trim().toLowerCase());
-    if (!emp) return 0; // Если сотрудника нет в базе, у него 0 дней
+    if (!emp) return 0;
 
     const now = new Date();
     let diffDays = 0;
@@ -351,7 +423,7 @@
     }
   }
 
-  // --- ОБНОВЛЕННЫЙ ПРЕВЬЮ ФОРМЫ ---
+  // --- НОВАЯ ЛОГИКА ПРОВЕРКИ: Строго требуем карточку ---
   function renderPreview() {
     const name = document.getElementById('name').value.trim();
     const start = document.getElementById('start').value;
@@ -363,31 +435,37 @@
 
     const requestedDays = calcVacationDays(start, end);
     
-    // Проверка баланса
     if (name) {
-      const balance = getEmployeeBalance(name);
+      const emp = employees.find(e => e.name.toLowerCase() === name.toLowerCase());
       
-      if (requestedDays > balance + 0.01) { // +0.01 для погрешности float
-        showWarning(`Недостаточно дней! Запрошено: ${formatNum(requestedDays)}, доступно: ${formatNum(balance)}. Если вы новый сотрудник, сначала укажите остаток в карточке ниже.`, true);
-        submitBtn.disabled = true; // Блокируем кнопку
+      if (!emp) {
+        showWarning(`Сотрудник "${name}" не найден в базе. Чтобы создать заявку, сначала создайте его карточку в разделе «Сотрудники» (кнопка "+ Создать").`, true);
+        submitBtn.disabled = true;
         return;
       } else {
-        showWarning(`Запрошено дней: ${formatNum(requestedDays)}. Доступный остаток: ${formatNum(balance)}.`, false, true);
+        const balance = getEmployeeBalance(name);
+        if (requestedDays > balance + 0.01) {
+          showWarning(`Недостаточно дней! Запрошено: ${formatNum(requestedDays)}, доступно: ${formatNum(balance)}.`, true);
+          submitBtn.disabled = true;
+          return;
+        } else {
+          showWarning(`Запрошено дней: ${formatNum(requestedDays)}. Доступный остаток: ${formatNum(balance)}.`, false, true);
+        }
       }
     }
 
-    // Проверка пересечений
     const conflicts = vacations.filter(v => overlaps({ start, end }, v));
     if (conflicts.length) {
       const names = [...new Set(conflicts.map(c => c.name))];
-      if (name) {
-        showWarning(`Пересечение с: ${names.join(', ')}. Дней отпуска: ${requestedDays}. Доступно: ${formatNum(getEmployeeBalance(name))}.`, false);
+      const baseMsg = `Пересечение с: ${names.join(', ')}. Дней отпуска: ${requestedDays}.`;
+      if (name && employees.find(e => e.name.toLowerCase() === name.toLowerCase())) {
+        showWarning(`${baseMsg} Доступно: ${formatNum(getEmployeeBalance(name))}.`, false);
       } else {
-        showWarning(`Пересечение с: ${names.join(', ')}. Дней отпуска: ${requestedDays}.`, false);
+        showWarning(baseMsg, false);
       }
     }
     
-    submitBtn.disabled = false; // Разблокируем, если всё ок
+    submitBtn.disabled = false;
   }
 
   async function onSubmit(e) {
@@ -400,9 +478,15 @@
     if (end < start) { showWarning('Дата окончания раньше даты начала.', true); return; }
 
     const requestedDays = calcVacationDays(start, end);
-    const balance = getEmployeeBalance(name);
+    const emp = employees.find(e => e.name.toLowerCase() === name.toLowerCase());
     
     // Жесткая проверка перед сохранением
+    if (!emp) {
+      showWarning(`Сначала создайте карточку сотрудника "${name}" в разделе «Сотрудники»!`, true);
+      return;
+    }
+
+    const balance = getEmployeeBalance(name);
     if (requestedDays > balance + 0.01) {
       showWarning(`Недостаточно дней отпуска! Доступно: ${formatNum(balance)}, запрошено: ${formatNum(requestedDays)}.`, true);
       return;
@@ -418,11 +502,6 @@
     btn.disabled = true;
     btn.textContent = 'Сохраняем…';
     try {
-      const existingEmp = employees.find(emp => emp.name.toLowerCase() === name.toLowerCase());
-      if (!existingEmp) {
-        await insertEmployee(name);
-      }
-
       const saved = await insertVacation({ name, start, end });
       vacations.push(saved);
       vacations.sort((a, b) => a.start.localeCompare(b.start));
@@ -441,11 +520,10 @@
     } finally {
       btn.disabled = false;
       btn.textContent = 'Добавить';
-      renderPreview(); // Пересчитываем превью после отправки
+      renderPreview();
     }
   }
 
-  // --- ОБНОВЛЕННЫЙ РЕНДЕР КАРТОЧЕК (использует общую функцию баланса) ---
   function renderEmployees() {
     const grid = document.getElementById('employees-grid');
     if (!employees.length) {
@@ -458,7 +536,6 @@
       const balance = getEmployeeBalance(emp.name);
       const balanceClass = balance < 0 ? 'negative' : '';
 
-      // Для отображения деталей все еще нужно посчитать накопления и траты
       const now = new Date();
       let diffDays = 0;
       if (now > ACCRUAL_START_DATE) diffDays = Math.floor((now - ACCRUAL_START_DATE) / (1000 * 60 * 60 * 24));
@@ -515,7 +592,7 @@
         try {
           await updateEmployeeBalance(id, val);
           await refreshData(false);
-          renderPreview(); // Пересчитываем форму, если баланс изменился
+          renderPreview(); 
         } catch (err) {
           alert('Ошибка обновления баланса: ' + err.message);
           e.target.disabled = false;
@@ -530,7 +607,7 @@
         e.target.disabled = true;
         try {
           await deleteEmployee(id, name);
-          renderPreview(); // Пересчитываем форму, если сотрудника удалили
+          renderPreview(); 
         } catch (err) {
           alert('Ошибка удаления: ' + err.message);
           e.target.disabled = false;
@@ -636,7 +713,7 @@
         try {
           await deleteVacation(btn.dataset.del);
           await refreshData(false);
-          renderPreview(); // Обновляем форму после удаления заявки
+          renderPreview(); 
         } catch (err) {
           alert('Ошибка: ' + err.message);
           btn.disabled = false;
@@ -671,7 +748,6 @@
   document.getElementById('refresh').addEventListener('click', () => refreshData(true));
   document.getElementById('export').addEventListener('click', exportCSV);
   
-  // Слушаем изменения во всех трех полях формы для пересчета превью
   ['name','start','end'].forEach(id => document.getElementById(id).addEventListener('input', renderPreview));
   
   document.getElementById('start').addEventListener('change', () => {
